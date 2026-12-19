@@ -3,11 +3,33 @@
 .image-panel{border:1px solid #555;padding:18px;margin:12px 0 20px}.drop-zone{border:1px dashed #888;padding:20px;text-align:center;cursor:pointer}.drop-zone.drag{background:#333}.drop-zone small,.image-note{display:block;color:#aaa;margin-top:10px}#imagePreview{width:180px;height:180px;object-fit:contain;background:#080808;border:1px solid #555;margin:12px 0}.product .thumbnail{width:76px;height:76px;object-fit:contain;background:#080808}.image-panel h3{margin-top:0}
 
 body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;border-radius:6px}header,nav,.sizes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{margin-right:auto}nav a{color:white;margin-left:auto}#cards form{border-radius:14px;margin:18px 0;padding:24px}h1{margin-bottom:8px}h2{margin-top:4px}.sizes label{flex:1;min-width:80px;max-width:160px}input,textarea{border-radius:6px}#summary,#cards span{color:#dfff80}#identity{letter-spacing:0}#expoTab{background:#333;color:white}#cards span{display:inline-block;margin:8px}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status"></p><section id="login"><h1>Administrator login</h1><form id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form><p>or</p><button type="button" id="googleLogin">Sign in with Google</button></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products & stock</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
-
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
 <section id="collection"><h1>Products &amp; inventory</h1><strong id="summary"></strong><p>Enter sellable units by size. Changes publish to the shop. Payment links and checkout settings stay separate.</p><div id="cards"></div></section>
 <section id="expo" hidden><h1>Expo catalog</h1><p>These demo products are separate from the retail shop.</p><div class="stats"><article>Products<strong id="count">0</strong></article><article>Stock units<strong id="units">0</strong></article><article>Retail inventory value<strong id="value">$0</strong></article></div><h2 id="formTitle">Add product</h2><form id="productForm"><div class="fields"><label>Name<input name="name" required></label><label>Category<input name="category" required></label><label>Price ($)<input name="price" type="number" min="0" step=".01" required></label><label>Sale price ($)<input name="sale_price" type="number" min="0" step=".01"></label><label>Stock<input name="stock" type="number" min="0" step="1" value="0" required></label><label>Image URL (optional)<input name="image_url" type="url"></label><label>Sizes (comma separated)<input name="sizes"></label><label>Colors (comma separated)<input name="colors"></label></div><section class="image-panel"><h3>Product photography</h3><label id="dropZone" class="drop-zone">Choose or drop a product photo<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WEBP · maximum 5 MB</small></label><img id="imagePreview" alt="Product image preview" hidden><p id="imageStatus" role="status"></p><button type="button" id="removeImage">Remove image from product</button><p class="image-note">The photo uploads when you save the product.</p></section><label>Description<textarea name="description"></textarea></label><label class="check"><input name="active" type="checkbox" checked> Active product</label><button>Save product</button> <button type="button" id="cancel">Clear form</button></form><h2>Catalog</h2><div id="catalog"></div></section></section></main><script>
-const db = supabase.createClient('https://pjipc gpyvsiicyyouxpt.supabase.co'.replace(' ',''), 'sb_publishable_o5NFZ6L-_fkpCjZ4wMkY1w_U51NEfaA',{auth:{storage:sessionStorage,storageKey:'drillions-console-v1',flowType:'pkce'}});
+(async function(){
+const show=msg=>{document.getElementById('status').textContent=msg};
+try{
+if(!window.supabase?.createClient)await new Promise((ok,fail)=>{
+ const lib=document.createElement('script');lib.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';
+ lib.onload=ok;lib.onerror=()=>fail(Error('Sign-in library blocked. Try a browser with extensions disabled.'));document.head.append(lib)
+});
+const db = supabase.createClient('https://pjipcgpyvsiicyyouxpt.supabase.co', 'sb_publishable_o5NFZ6L-_fkpCjZ4wMkY1w_U51NEfaA',{auth:{storage:sessionStorage,storageKey:'drillions-console-v1',flowType:'pkce'}});
+const google=document.getElementById('googleLogin');
+google.onclick=async()=>{
+ google.disabled=true;show('Opening Google…');
+ const timeout=setTimeout(()=>{show('Google is taking too long. Reload and try again.');google.disabled=false},12000);
+ try{
+ const {data,error}=await db.auth.signInWithOAuth({provider:'google',options:{
+ redirectTo:new URL('./',location.href).href,skipBrowserRedirect:true,queryParams:{prompt:'select_account'}}});
+ if(error)throw error;
+ const dest=new URL(data.url);
+ if(dest.origin!=='https://pjipcgpyvsiicyyouxpt.supabase.co'||dest.pathname!=='/auth/v1/authorize')throw Error('Unexpected sign-in destination.');
+ location.assign(dest.href);
+ }catch(err){show(err.message);google.disabled=false}finally{clearTimeout(timeout)}
+};
+google.disabled=false;
+
+
 const $ = id => document.getElementById(id);
 const form = $('productForm');
 let editing = null, authorized = false, pendingImage = null, previewObject = null, saving = false;
@@ -28,81 +50,90 @@ const status = message => $('status').textContent = message;
 const money = n => Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
 function reset(){editing=null;form.reset();clearPending();$('formTitle').textContent='Add product';}
 function lock(){authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
-async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stockNumber(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'};info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', ')??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
-$('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const {error}=await db.auth.signInWithPassword({email:e.target.elements.email.value,password:e.target.elements.password.value});if(error)throw error;e.target.reset();await check();}catch(err){status(err.message);}finally{b.disabled=false;}};
-$('googleLogin').onclick=async()=>{const b=$('googleLogin');b.disabled=true;try{status('Connecting to Google...');const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href,queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(e){status(e.message);b.disabled=false;}};
+async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('*').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stock*Number(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=`${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'}`;info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', '):p[key]??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
+
+
 $('cancel').onclick=()=>{if(!saving)reset();};
 form.onsubmit=async e=>{e.preventDefault();if(!authorized||saving)return;saving=true;const b=form.querySelector('button:not([type=button])');b.disabled=true;const f=form.elements;const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);const p={name:f.name.value.trim(),category:f.category.value.trim(),price:Number(f.price.value),sale_price:f.sale_price.value===''?null:Number(f.sale_price.value),stock:Number(f.stock.value),image_url:f.image_url.value.trim()||null,description:f.description.value.trim(),sizes:list(f.sizes.value),colors:list(f.colors.value),active:f.active.checked};try{if(!p.name||!p.category)throw Error('Name and category are required.');if(p.sale_price!==null&&p.sale_price>p.price)throw Error('Sale price cannot exceed regular price.');if(p.image_url&&!safeImage(p.image_url))throw Error('Image URL must use HTTPS.');if(pendingImage){status('Uploading image...');p.image_url=await uploadImage(pendingImage);form.elements.image_url.value=p.image_url;clearPending();}const query=editing===null?db.from('products').insert(p):db.from('products').update(p).eq('id',editing);const {error}=await query.select('id').single();if(error)throw error;reset();await load();status('Product saved.');}catch(err){status(err.message);}finally{saving=false;b.disabled=false;}};
 let epoch=0,timer;
 function hidePrivate(){
-epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
-$('expo').hidden=true;$('collection').hidden=false;
+ epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
+ $('expo').hidden=true;$('collection').hidden=false;
 }
 function expire(){
-if(!authorized)return;
-hidePrivate();status('Session locked. Sign in again.');
-db.auth.signOut({scope:'local'}).catch(()=>{});
+ if(!authorized)return;
+ hidePrivate();status('Session locked. Sign in again.');
+ db.auth.signOut({scope:'local'}).catch(()=>{});
 }
-function activity(){if(authorized){clearTimeout(timer);timer=setTimeout(expire,15601000)}}
+function activity(){if(authorized){clearTimeout(timer);timer=setTimeout(expire,15*60*1000)}}
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,activity);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')hidePrivate()});
 $('logout').onclick=expire;
 $('shopTab').onclick=()=>{$('expo').hidden=true;$('collection').hidden=false};
 $('expoTab').onclick=async()=>{
-if(!authorized)return;
-$('collection').hidden=true;$('expo').hidden=false;
-try{await load()}catch(e){status(e.message)}
+ if(!authorized)return;
+ $('collection').hidden=true;$('expo').hidden=false;
+ try{await load()}catch(e){status(e.message)}
 };
 function summary(){
-const sizes=[...$('cards').querySelectorAll('input[data-saved]')];
-$('summary').textContent=sizes.length+' variants  /  '+sizes.reduce((a,x)=>a+Number(x.dataset.saved),0)+' units on hand';
+ const sizes=[...$('cards').querySelectorAll('input[data-saved]')];
+ $('summary').textContent=sizes.length+' variants  /  '+sizes.reduce((a,x)=>a+Number(x.dataset.saved),0)+' units on hand';
 }
 function drawProducts(products){
-$('cards').replaceChildren();
-for(const p of products){
-const panel=document.createElement('form');
-panel.innerHTML='<h2></h2><div class="fields"><label>Product name<input required maxlength="120" name="titleField"></label><label>Price in USD<input required name="amount" type="number" min=".01" step=".01"></label></div><label>Description<textarea rows="3" maxlength="3000" name="details"></textarea></label><label>Photo URL (HTTPS, optional)<input name="photo" type="url" placeholder="Keep the illustration"></label><div class="sizes"></div><button>Save product and stock</button> <span role="status"></span>';
-const fields=panel.elements,info=panel.querySelector('span'),heading=panel.querySelector('h2');
-heading.textContent=p.title;fields.titleField.value=p.title;fields.amount.value=p.price;fields.details.value=p.description;fields.photo.value=p.photo;
-const inputs={};
-for(const size of ['S','M','L','XL','3XL Tall','42 mm',...Object.keys(p.sizes)]){
-if(!Object.hasOwn(p.sizes,size)||Object.hasOwn(inputs,size))continue;
-const l=document.createElement('label'),i=document.createElement('input');
-l.textContent=size;i.required=true;i.type='number';i.min=0;i.max=2147483647;i.step=1;i.value=i.dataset.saved=p.sizes[size];
-inputs[size]=i;l.append(i);panel.querySelector('.sizes').append(l);
-}
-panel.oninput=()=>info.textContent='Unsaved';
-panel.onsubmit=async e=>{
-e.preventDefault();if(!authorized||panel.inert)return;
-const photo=fields.photo.value.trim();
-if(photo&&!safeImage(photo)){info.textContent='Use an HTTPS image URL.';return}
-const quantities=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.valueAsNumber]));
-if(!confirm('Publish '+fields.titleField.value+' at $'+fields.amount.value+' with '+Object.entries(quantities).map(([k,v])=>k+' × '+v).join(', ')+'?'))return;
-const at=epoch;panel.inert=true;info.textContent='Saving…';
-try{
-const {data,error}=await db.rpc('drillions_save',{item:p.product_id,rev:p.revision,old_sizes:p.sizes,quantities,new_title:fields.titleField.value.trim(),amount:fields.amount.valueAsNumber,details:fields.details.value,image_link:photo});
-if(error)throw error;if(at!==epoch)return;
-if(data!==p.revision+1)throw Error('Reload to verify the save.');
-p.revision=data;p.sizes=quantities;
-for(const [k,i] of Object.entries(inputs))i.dataset.saved=quantities[k];
-heading.textContent=fields.titleField.value.trim();summary();info.textContent='Saved';
-}catch(e){info.textContent=e.message}finally{panel.inert=false}
-};
-$('cards').append(panel);
-}
-summary();
+ $('cards').replaceChildren();
+ for(const p of products){
+ const panel=document.createElement('form');
+ panel.innerHTML='<h2></h2><div class="fields"><label>Product name<input required maxlength="120" name="titleField"></label><label>Price in USD<input required name="amount" type="number" min=".01" step=".01"></label></div><label>Description<textarea rows="3" maxlength="3000" name="details"></textarea></label><label>Photo URL (HTTPS, optional)<input name="photo" type="url" placeholder="Keep the illustration"></label><div class="sizes"></div><button>Save product and stock</button> <span role="status"></span>';
+ const fields=panel.elements,info=panel.querySelector('span'),heading=panel.querySelector('h2');
+ heading.textContent=p.title;fields.titleField.value=p.title;fields.amount.value=p.price;fields.details.value=p.description;fields.photo.value=p.photo;
+ const inputs={};
+ for(const size of ['S','M','L','XL','3XL Tall','42 mm',...Object.keys(p.sizes)]){
+ if(!Object.hasOwn(p.sizes,size)||Object.hasOwn(inputs,size))continue;
+ const l=document.createElement('label'),i=document.createElement('input');
+ l.textContent=size;i.required=true;i.type='number';i.min=0;i.max=2147483647;i.step=1;i.value=i.dataset.saved=p.sizes[size];
+ inputs[size]=i;l.append(i);panel.querySelector('.sizes').append(l);
+ }
+ panel.oninput=()=>info.textContent='Unsaved';
+ panel.onsubmit=async e=>{
+ e.preventDefault();if(!authorized||panel.inert)return;
+ const photo=fields.photo.value.trim();
+ if(photo&&!safeImage(photo)){info.textContent='Use an HTTPS image URL.';return}
+ const quantities=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.valueAsNumber]));
+ if(!confirm('Publish '+fields.titleField.value+' at $'+fields.amount.value+' with '+Object.entries(quantities).map(([k,v])=>k+' × '+v).join(', ')+'?'))return;
+ const at=epoch;panel.inert=true;info.textContent='Saving…';
+ try{
+ const {data,error}=await db.rpc('drillions_save',{item:p.product_id,rev:p.revision,old_sizes:p.sizes,quantities,new_title:fields.titleField.value.trim(),amount:fields.amount.valueAsNumber,details:fields.details.value,image_link:photo});
+ if(error)throw error;if(at!==epoch)return;
+ if(data!==p.revision+1)throw Error('Reload to verify the save.');
+ p.revision=data;p.sizes=quantities;
+ for(const [k,i] of Object.entries(inputs))i.dataset.saved=quantities[k];
+ heading.textContent=fields.titleField.value.trim();summary();info.textContent='Saved';
+ }catch(e){info.textContent=e.message}finally{panel.inert=false}
+ };
+ $('cards').append(panel);
+ }
+ summary();
 }
 async function check(){
-hidePrivate();const at=epoch;
-const {data:{user},error}=await db.auth.getUser();
-if(at!==epoch||error||!user)return;
-const result=await db.rpc('drillions_editor');
-if(at!==epoch)return;
-if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
-drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
-$('identity').textContent=user.email;$('status').textContent='';activity();
+ hidePrivate();const at=epoch;
+ const {data:{user},error}=await db.auth.getUser();
+ if(at!==epoch||error||!user)return;
+ const result=await db.rpc('drillions_editor');
+ if(at!==epoch)return;
+ if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
+ drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
+ $('identity').textContent=user.email;$('status').textContent='';activity();
 }
-check().catch(e=>status(e.message));
+const params=new URLSearchParams(location.search);
+const authError=params.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;show('Signing in…');try{const {error}=await db.auth.signInWithPassword({email:e.target.elements.email.value,password:e.target.elements.password.value});if(error)throw error;e.target.reset();await check();}catch(err){status(err.message);}finally{b.disabled=false;}};
+$('loginForm').querySelector('button').disabled=false;
+show(authError||'');
+await check();
+if(!authorized&&params.has('code')&&!$('status').textContent)show('Sign-in did not finish. Start Google sign-in again in this tab.');
 
+
+}catch(err){show('Admin setup failed. '+err.message)}
+})();
 </script></body></html>
