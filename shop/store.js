@@ -22,7 +22,7 @@ if(shop.live!==true || !shop.terms.trim() || v.available!==true)return '';
 try{
 const u=new URL(v.url);
 if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
-if(u.hostname==='square.link'&&/^/u/[a-zA-Z0-9-]+/?$/.test(u.pathname))return u.href;
+if(u.hostname==='square.link' && new RegExp('^/u/[a-zA-Z0-9_-]+/?$').test(u.pathname)) return u.href;
 if(u.hostname==='checkout.square.site'&&u.pathname.length>1)return u.href;
 }catch{}
 return '';
