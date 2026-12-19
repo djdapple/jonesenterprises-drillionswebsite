@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drillions / Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#090909;color:#eee;font:15px Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:24px;border-bottom:1px solid #444;letter-spacing:2px}main{max-width:1050px;margin:auto;padding:24px}h1{font:42px Georgia,serif}h2{font:28px Georgia,serif}form,article{border:1px solid #444;padding:20px;background:#151515}#login{max-width:440px;margin:auto}label{display:block;margin-bottom:14px;color:#ccc}input,textarea{display:block;width:100%;padding:12px;background:#080808;border:1px solid #666;color:white;margin-top:7px;font:inherit}button{padding:12px 18px;background:white;color:black;border:1px solid #aaa;cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:wait}.fields,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats strong{display:block;font-size:26px;margin-top:12px}.check input{display:inline;width:auto}.product{display:flex;align-items:center;gap:12px;border-bottom:1px solid #444;padding:16px 0;flex-wrap:wrap}.product div{flex:1;min-width:180px}.product small{display:block;color:#aaa;margin-top:6px}#status{white-space:pre-wrap;color:#ddd}[hidden]{display:none!important}@media(max-width:600px){.fields,.stats{grid-template-columns:1fr}h1{font-size:32px}}
+<!doctype html><html lang="en"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drillions / Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#090909;color:#eee;font:15px Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:24px;border-bottom:1px solid #444;letter-spacing:2px}main{max-width:1050px;margin:auto;padding:24px}h1{font:42px Georgia,serif}h2{font:28px Georgia,serif}form,article{border:1px solid #444;padding:20px;background:#151515}#login{max-width:440px;margin:auto}label{display:block;margin-bottom:14px;color:#ccc}input,textarea{display:block;width:100%;padding:12px;background:#080808;border:1px solid #666;color:white;margin-top:7px;font:inherit}button{padding:12px 18px;background:white;color:black;border:1px solid #aaa;cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:wait}.fields,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats strong{display:block;font-size:26px;margin-top:12px}.check input{display:inline;width:auto}.product{display:flex;align-items:center;gap:12px;border-bottom:1px solid #444;padding:16px 0;flex-wrap:wrap}.product div{flex:1;min-width:180px}.product small{display:block;color:#aaa;margin-top:6px}#status{white-space:pre-wrap;color:#ddd}[hidden]{display:none!important}@media(max-width:600px){.fields,.stats{grid-template-columns:1fr}h1{font-size:32px}}
 
 .image-panel{border:1px solid #555;padding:18px;margin:12px 0 20px}.drop-zone{border:1px dashed #888;padding:20px;text-align:center;cursor:pointer}.drop-zone.drag{background:#333}.drop-zone small,.image-note{display:block;color:#aaa;margin-top:10px}#imagePreview{width:180px;height:180px;object-fit:contain;background:#080808;border:1px solid #555;margin:12px 0}.product .thumbnail{width:76px;height:76px;object-fit:contain;background:#080808}.image-panel h3{margin-top:0}
 
@@ -13,7 +13,7 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 <section id="orders" hidden>
 <h1>Orders</h1>
 <div class="orderbar"><select id="mode" aria-label="Order mode"><option value="test">Practice</option><option value="manual">Paid manually</option></select><strong id="orderStats"></strong><button id="orderRefresh">Refresh</button></div>
-<p id="modeNote"></p><p id="orderNote" role="status"></p>
+<p id="stripeNote" role="status" style="color:#dfff80"></p><button id="retryTest" hidden>Retry verification</button><p id="modeNote"></p><p id="orderNote" role="status"></p>
 <details id="builder"><summary>+ New order</summary>
 <form id="orderForm">
 <button type="button" id="importBag">Use my shop bag</button>
@@ -21,7 +21,7 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 <div class="fields" id="draft"></div>
 <fieldset id="manualFields" hidden disabled><label>External payment reference<input id="reference" required minlength="3" maxlength="100"></label>
 <label class="check"><input id="verified" type="checkbox" required> I verified payment and the item subtotal. No card or customer details entered.</label></fieldset>
-<p id="estimate"></p><button id="record" disabled>Create practice order</button>
+<p id="estimate"></p><div id="stripePanel"><button id="stripeTest" style="background:#c5bcff" type="button">Test Stripe Checkout ↗</button><p>Use Stripe test details only. Returning here after a successful payment creates a practice order. Choose one action below or above, never both.</p></div><button id="record" disabled>Create practice order</button>
 </form></details>
 <div class="orderbar"><input id="query" type="search" aria-label="Find an order" placeholder="Search by order, product or tracking"><select id="stage" aria-label="Order stage"><option>All</option><option>New</option><option>Packed</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div>
 <div id="orderList"></div></section>
@@ -79,6 +79,7 @@ let epoch=0,timer;
 let orderRows=[],orderBusy=false,orderVersion=0,orderMode='test';
 const currency=n=>'$'+Number(n).toFixed(2);
 function orderReset(){
+ $('stripeNote').textContent='';$('retryTest').hidden=true;
  orderVersion++;orderRows=[];orderMode='test';
  $('orders').hidden=true;$('orderList').replaceChildren();$('draft').replaceChildren();
  $('orderNote').textContent='';$('reference').value='';$('verified').checked=false;
@@ -138,7 +139,7 @@ function calcOrder(){
 function setMode(products){
  const practice=orderMode==='test';
  $('mode').value=orderMode;$('manualFields').disabled=practice;$('manualFields').hidden=practice;$('verified').checked=false;$('reference').value='';
- $('importBag').hidden=!practice;$('record').textContent=practice?'Create practice order':'Record paid sale & reduce stock';
+ $('stripePanel').hidden=!practice;$('importBag').hidden=!practice;$('record').textContent=practice?'Create practice order':'Record paid sale & reduce stock';
  $('modeNote').textContent=practice?'Test orders stay in this admin account’s shared database. No stock changes, payments or emails.':'Only record externally paid orders at the listed prices. This deducts actual stock. No payment is taken.';
  buildDraft(products);renderOrders()
 }
@@ -196,6 +197,59 @@ $('orderForm').onsubmit=e=>{
  if(!confirm(testing?'Create a practice order?':'Record this paid order and reduce live stock?'))return;
  runOrder('drillions_record',{order_id:crypto.randomUUID(),testing,receipt:testing?'':$('reference').value.trim(),basket})
 };
+
+const pendingKey='drillions.stripe.test.pending';
+const returned=new URL(location.href).searchParams.get('stripe_test');
+if(returned){
+ sessionStorage.removeItem(pendingKey);
+ if(/^cs_test_[A-Za-z0-9]{8,250}$/.test(returned))sessionStorage.setItem(pendingKey,returned);
+ const clean=new URL(location.href);clean.searchParams.delete('stripe_test');history.replaceState(null,'',clean);
+}
+async function stripeCall(payload){
+ const {data,error}=await db.functions.invoke('drillions-stripe-test',{body:payload});
+ if(error){
+ let note;
+ try{note=(await error.context.json()).error}catch{}
+ throw Error(note||'Check your admin session and Stripe test function deployment.');
+ }
+ return data;
+}
+$('stripeTest').onclick=async()=>{
+ if(!authorized||orderMode!=='test'||orderBusy||!$('orderForm').reportValidity())return;
+ const basket=draftLines();
+ if(!basket.length)return alert('Select a product quantity first.');
+ const at=epoch;
+ orderBusy=true;$('orders').inert=true;
+ $('stripeNote').textContent='Opening Stripe test checkout…';
+ try{
+ const result=await stripeCall({action:'create',requestId:crypto.randomUUID(),basket});
+ if(at!==epoch||!authorized)return;
+ const url=new URL(result.url);
+ if(url.origin!=='https://checkout.stripe.com')throw Error('Unexpected destination.');
+ location.assign(url.href);
+ }catch(e){if(at===epoch)$('stripeNote').textContent=e.message}
+ finally{orderBusy=false;$('orders').inert=false}
+};
+async function verifyTest(){
+ const session=sessionStorage.getItem(pendingKey);
+ if(!authorized||orderBusy||!session)return;
+ const at=epoch;
+ $('retryTest').hidden=true;
+ $('orders').hidden=false;$('collection').hidden=true;$('expo').hidden=true;
+ $('orders').inert=true;orderBusy=true;
+ $('stripeNote').textContent='Verifying Stripe test payment…';
+ try{
+ const result=await stripeCall({action:'verify',session});
+ if(at!==epoch||!authorized)return;
+ sessionStorage.removeItem(pendingKey);
+ $('stripeNote').textContent='Stripe test confirmed · '+currency(result.subtotal/100)+' · Practice order '+result.order.slice(0,8).toUpperCase()+'. No money moved.';
+ orderMode='test';
+ }catch(e){
+ if(at===epoch){$('stripeNote').textContent=e.message;$('retryTest').hidden=false}
+ }finally{orderBusy=false;$('orders').inert=false}
+ if(at===epoch&&authorized)await runOrder();
+}
+$('retryTest').onclick=verifyTest;
 
 function hidePrivate(){
  orderReset();epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
@@ -265,6 +319,8 @@ async function check(){
  if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
  drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
  $('identity').textContent=user.email;$('status').textContent='';activity();
+ if(sessionStorage.getItem(pendingKey))await verifyTest();
+ else if(returned==='cancel'){$('orderTab').click();$('stripeNote').textContent='Stripe test cancelled. No order created.'}
 }
 const params=new URLSearchParams(location.search);
 const authError=params.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
