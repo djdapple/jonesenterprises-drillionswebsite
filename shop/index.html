@@ -6,10 +6,22 @@
 <title>Drillions — Collection 01</title>
 <link rel="stylesheet" href="store.css">
 <script defer src="catalog.js"></script>
-<script defer src="store.js?v=3"></script>
-</head>
+<script defer src="bag-store-v1.js"></script>
+<style>
+#openBag{background:#1e2526;color:white;border-radius:50px;padding:9px 16px}
+#bag[open]{display:block;margin:0 0 0 auto;width:min(460px,100%);height:100dvh;max-height:100dvh;max-width:100%;padding:26px}
+#bag h2{font-size:36px}#closeBag{font-size:32px}#bagLines{margin:32px 0}
+#bag article{display:grid;grid-template-columns:19% 1fr auto;gap:12px;align-items:center;padding:18px 0;border-bottom:1px solid #cecfc8}
+.thumb{background:#e6e4db;aspect-ratio:4/5}#bag small{display:block;margin:6px 0}
+.quantity{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.quantity button{border:1px solid #ccc;padding:4px 9px;border-radius:6px}
+.quantity button:last-child{border:0;text-decoration:underline;font-size:12px;padding:4px}
+#bag .cta,#keep{margin:6px 0;width:100%;padding:14px}
+button:disabled{cursor:default;opacity:.6}#bag .cta:disabled{background:#d9d9d1}
+@media(max-width:520px){header{gap:8px}header a[href="#info"]{display:none}#openBag{padding:8px 11px}#bag[open]{padding:16px}}
+</style></head>
 <body>
-<header><a class="logo" href="#top">DRILLIONS<sup>™</sup></a><a href="#collection">Collection 01</a><a href="#info">Store info</a></header>
+<header><a class="logo" href="#top">DRILLIONS<sup>™</sup></a><a href="#collection">Collection 01</a><a href="#info">Store info</a><button id="openBag">Bag (0)</button></header>
 <main id="top">
 <section class="hero">
 <div><span class="label">01 &nbsp; / &nbsp; MENSWEAR</span>
@@ -25,11 +37,19 @@
 <p class="note">Illustrations are for reference. Product details and colors may vary.</p>
 </section>
 <section id="info"><h2>Store info</h2>
-<details><summary>Availability &amp; checkout</summary><p>Choose an item and size to check availability. Coming soon items cannot be ordered. Available items use a separate Square checkout for each selection.</p></details>
+<details><summary>Availability &amp; checkout</summary><p>Choose an item and size to check availability. Coming soon items cannot be ordered. Your bag saves selections in this browser only. It does not reserve inventory. Checkout is closed.</p></details>
 <details><summary>Shipping &amp; returns</summary><p id="policy"></p></details>
 <details><summary>Contact Drillions</summary><p><a href="mailto:jonesenterprises44@gmail.com">jonesenterprises44@gmail.com</a></p></details>
 </section>
 </main>
 <footer>DRILLIONS &nbsp; / &nbsp; COLLECTION 01 <a href="#top">Back to top ↑</a></footer>
-<dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Close product">×</button><div id="art"></div><div class="copy"><span id="brand"></span><h2 id="name"></h2><p id="description"></p><p id="price"></p><div id="sizes" role="group" aria-label="Select variant"></div><p id="availability" aria-live="polite"></p><a id="pay" class="cta" hidden>Continue to Square ↗</a></div></dialog>
-</body></html>
+<dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Close product">×</button><div id="art"></div><div class="copy"><span id="brand"></span><h2 id="name"></h2><p id="description"></p><p id="price"></p><div id="sizes" role="group" aria-label="Select variant"></div><p id="availability" aria-live="polite"></p><button class="cta" id="addBag" disabled>Choose a size</button></div></dialog>
+<dialog id="bag" aria-labelledby="bagHeading">
+<div class="bar"><h2 id="bagHeading">Your bag</h2><button id="closeBag" aria-label="Close bag">×</button></div>
+<p hidden id="storageWarning">Browser storage unavailable. This bag lasts until you reload.</p>
+<div id="bagLines"></div>
+<div class="bar" aria-live="polite">Estimated subtotal <strong id="subtotal">$0.00</strong></div>
+<p class="note">Saved on this device. No stock reserved. Prices may change. Shipping and tax excluded.</p>
+<button class="cta" disabled>Checkout opens soon</button>
+<button id="keep">Keep browsing →</button>
+</dialog></body></html>
