@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drillions | Inventory</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f4ed;color:#191a18;font:16px/1.5 Arial;margin:0}
+header,section,form{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{background:#1e2526;color:white;padding:20px 5%}strong{margin-right:auto;letter-spacing:1px}a{color:inherit}
+main{width:min(92%,880px);margin:40px auto}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.055em;margin:0 auto 0 0}
+button,input{font:inherit;border:1px solid #ccc;border-radius:7px;padding:10px}
+button{background:#1e2526;color:white;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+input{width:90px}article{background:white;padding:16px 22px;margin:14px 0;border-radius:12px}
+form{border-top:1px solid #ddd;padding:12px 0}label{flex:1}h2{margin:5px 0 12px;font-size:21px}
+#total{background:#dcff61;padding:6px 14px;border-radius:22px}
+#status{font-weight:bold}small{color:#48514a}#feed{padding:12px;background:#e5e7dc}
+</style>
+<header><strong>DRILLIONS</strong><a href="./">Product admin</a><a href="../shop/">View shop ↗</a></header>
+<main>
+<section><h1>Inventory</h1><span id="total">—</span><button id="reload">Refresh</button></section>
+<p id="feed" role="status">Checking public availability…</p>
+<p id="status" role="status">Connecting to your admin session…</p>
+<small>Enter the total sellable units for each size. Saving a positive count makes that size appear in stock on the public shop. Checkout settings stay unchanged.</small>
+<div id="rows"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=id=>document.getElementById(id);
+const base='https://pjipcgpyvsiicyyouxpt.supabase.co';
+const key='sb_publishable_o5NFZ6L-_fkpCjZ4wMkY1w_U51NEfaA';
+const db=window.supabase?.createClient(base,key);
+const names={cargo:'Cargo sweatpants',denim:'Denim shirt',tee:'Heavy tee',watch:'Chronograph'};
+const variants={cargo:['S','M','L','XL'],denim:['S','M','L','XL'],tee:['3XL Tall'],watch:['42 mm']};
+function valid(rows,check){
+ return Array.isArray(rows)&&rows.length===10&&Object.entries(variants).every(([item,sizes])=>
+ sizes.every(size=>rows.some(r=>r.product_id===item&&r.variant===size&&check(r))));
+}
+let current=[],busy=false;
+function lock(value){busy=value;$('rows').inert=value;$('reload').disabled=value}
+function clear(){current=[];$('rows').replaceChildren();$('total').textContent='—'}
+async function feed(){
+ $('feed').textContent='Checking public availability…';
+ try{
+ const res=await fetch(base+'/rest/v1/rpc/drillions_shop_availability',{headers:{apikey:key},cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Error();
+ const rows=await res.json();
+ if(!valid(rows,r=>typeof r.available==='boolean'))throw Error();
+ const match=current.every(c=>rows.some(r=>r.product_id===c.product_id&&r.variant===c.variant&&r.available===(c.on_hand>0)));
+ $('feed').textContent='Public feed • 10 variants • '+rows.filter(r=>r.available).length+' available'+(current.length?(match?' • Counts match':' • Mismatch, refresh to check'):'');
+ }catch{$('feed').textContent='Public feed unavailable. Check the stock SQL and your connection.'}
+}
+function total(){$('total').textContent=current.reduce((n,r)=>n+r.on_hand,0)+' units on hand'}
+function draw(){
+ $('rows').replaceChildren();total();
+ for(const [id,sizes] of Object.entries(variants)){
+ const card=document.createElement('article');
+ const heading=document.createElement('h2');heading.textContent=names[id];card.append(heading);
+ for(const size of sizes){
+ const r=current.find(x=>x.product_id===id&&x.variant===size);
+ const form=document.createElement('form');
+ const label=document.createElement('label'),input=document.createElement('input'),save=document.createElement('button');
+ input.type='number';input.min=0;input.max=2147483647;input.step=1;input.required=true;input.value=r.on_hand;
+ input.id=id+'-'+size.replaceAll(' ','-');label.htmlFor=input.id;
+ function update(){label.textContent=size+' · '+r.on_hand+' saved';save.disabled=!input.validity.valid||input.valueAsNumber===r.on_hand}
+ input.oninput=update;save.textContent='Save';update();
+ form.onsubmit=async e=>{
+ e.preventDefault();if(busy||save.disabled)return;
+ const n=input.valueAsNumber;
+ if(!confirm('Set '+names[id]+' ('+size+') from '+r.on_hand+' to '+n+' units?'))return;
+ lock(true);
+ try{
+ const {data,error}=await db.rpc('drillions_admin_set_stock',{item:id,size_name:size,previous_count:r.on_hand,new_count:n});
+ if(error)throw error;
+ if(data!==n)throw Error('Unexpected response');
+ r.on_hand=n;update();total();$('status').textContent=names[id]+' · '+size+' saved. Shop updates within about a minute.';await feed();
+ }catch(err){$('status').textContent=err.message+' Refresh to verify before retrying.';alert($('status').textContent)}
+ finally{lock(false)}
+ };
+ form.append(label,input,save);card.append(form);
+ }
+ $('rows').append(card);
+ }
+}
+async function load(){
+ if(busy)return;
+ lock(true);clear();
+ try{
+ if(!db)throw Error('Supabase did not load.');
+ const session=await db.auth.getSession();
+ if(!session.data.session)throw Error('Sign in through Product admin, then reopen Inventory.');
+ const {data,error}=await db.rpc('drillions_admin_counts');
+ if(error)throw error;
+ if(!valid(data,r=>Number.isInteger(r.on_hand)&&r.on_hand>=0))throw Error('Expected ten valid stock rows.');
+ current=data;draw();$('status').textContent='Admin connected. Save each size individually.';
+ }catch(err){$('status').textContent=err.message}
+ finally{await feed();lock(false)}
+}
+$('reload').onclick=()=>{if(!document.querySelector('form button:enabled')||confirm('Discard unsaved edits?'))load()};
+db?.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('status').textContent='Signed out.'}});
+load();
+</script>
+</html>
