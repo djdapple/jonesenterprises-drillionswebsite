@@ -8,8 +8,7 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 #orders article,#builder{margin:14px 0;padding:20px;background:#181f1a;border-radius:12px}
 #orders summary{cursor:pointer;color:#dfff80;font-weight:bold}#orders details{margin:14px 0}#orders button{margin:4px 8px 4px 0}
 #orders article strong,#estimate{color:#dfff80}#orderNote{overflow-wrap:anywhere}#orders article{overflow-wrap:anywhere}#orders fieldset{border:1px solid #666}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products & stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
-
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
 <section id="collection"><h1>Products &amp; inventory</h1><strong id="summary"></strong><p>Enter sellable units by size. Changes publish to the shop. Payment links and checkout settings stay separate.</p><div id="cards"></div></section>
 <section id="orders" hidden>
 <h1>Orders</h1>
@@ -50,6 +49,7 @@ google.onclick=async()=>{
 };
 google.disabled=false;
 
+
 const $ = id => document.getElementById(id);
 const form = $('productForm');
 let editing = null, authorized = false, pendingImage = null, previewObject = null, saving = false;
@@ -57,7 +57,7 @@ const imageStatus = msg => $('imageStatus').textContent = msg;
 function safeImage(value){try{const u=new URL(value);return u.protocol==='https:'?u.href:'';}catch{return '';}}
 function preview(url){if(previewObject){URL.revokeObjectURL(previewObject);previewObject=null;}const img=$('imagePreview');img.hidden=!url;if(url)img.src=url;else img.removeAttribute('src');}
 function clearPending(){pendingImage=null;$('imageFile').value='';imageStatus('');preview(safeImage(form.elements.image_url.value));}
-function chooseImage(file){if(saving||!authorized||!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>510241024||!file.size){imageStatus('Choose a nonempty JPEG, PNG or WEBP up to 5 MB.');$('imageFile').value='';return;}pendingImage=file;preview('');previewObject=URL.createObjectURL(file);$('imagePreview').src=previewObject;$('imagePreview').hidden=false;imageStatus(file.name+' — ready to upload on save.');}
+function chooseImage(file){if(saving||!authorized||!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024||!file.size){imageStatus('Choose a nonempty JPEG, PNG or WEBP up to 5 MB.');$('imageFile').value='';return;}pendingImage=file;preview('');previewObject=URL.createObjectURL(file);$('imagePreview').src=previewObject;$('imagePreview').hidden=false;imageStatus(file.name+' — ready to upload on save.');}
 $('imageFile').onchange=e=>chooseImage(e.target.files[0]);
 $('dropZone').ondragover=e=>{e.preventDefault();$('dropZone').classList.add('drag');};
 $('dropZone').ondragleave=()=>$('dropZone').classList.remove('drag');
@@ -70,7 +70,8 @@ const status = message => $('status').textContent = message;
 const money = n => Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
 function reset(){editing=null;form.reset();clearPending();$('formTitle').textContent='Add product';}
 function lock(){authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
-async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stockNumber(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'};info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', ')??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
+async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('*').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stock*Number(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=`${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'}`;info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', '):p[key]??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
+
 
 $('cancel').onclick=()=>{if(!saving)reset();};
 form.onsubmit=async e=>{e.preventDefault();if(!authorized||saving)return;saving=true;const b=form.querySelector('button:not([type=button])');b.disabled=true;const f=form.elements;const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);const p={name:f.name.value.trim(),category:f.category.value.trim(),price:Number(f.price.value),sale_price:f.sale_price.value===''?null:Number(f.sale_price.value),stock:Number(f.stock.value),image_url:f.image_url.value.trim()||null,description:f.description.value.trim(),sizes:list(f.sizes.value),colors:list(f.colors.value),active:f.active.checked};try{if(!p.name||!p.category)throw Error('Name and category are required.');if(p.sale_price!==null&&p.sale_price>p.price)throw Error('Sale price cannot exceed regular price.');if(p.image_url&&!safeImage(p.image_url))throw Error('Image URL must use HTTPS.');if(pendingImage){status('Uploading image...');p.image_url=await uploadImage(pendingImage);form.elements.image_url.value=p.image_url;clearPending();}const query=editing===null?db.from('products').insert(p):db.from('products').update(p).eq('id',editing);const {error}=await query.select('id').single();if(error)throw error;reset();await load();status('Product saved.');}catch(err){status(err.message);}finally{saving=false;b.disabled=false;}};
@@ -78,248 +79,248 @@ let epoch=0,timer;
 let orderRows=[],orderBusy=false,orderVersion=0,orderMode='test';
 const currency=n=>'$'+Number(n).toFixed(2);
 function orderReset(){
-$('stripeNote').textContent='';$('retryTest').hidden=true;
-orderVersion++;orderRows=[];orderMode='test';
-$('orders').hidden=true;$('orderList').replaceChildren();$('draft').replaceChildren();
-$('orderNote').textContent='';$('reference').value='';$('verified').checked=false;
-$('orderStats').textContent='';$('query').value='';$('stage').value='All';$('mode').value='test';
+ $('stripeNote').textContent='';$('retryTest').hidden=true;
+ orderVersion++;orderRows=[];orderMode='test';
+ $('orders').hidden=true;$('orderList').replaceChildren();$('draft').replaceChildren();
+ $('orderNote').textContent='';$('reference').value='';$('verified').checked=false;
+ $('orderStats').textContent='';$('query').value='';$('stage').value='All';$('mode').value='test';
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
 function renderOrders(){
-const test=orderMode==='test',rows=orderRows.filter(r=>r.practice===test);
-$('orderStats').textContent=rows.length+' orders · '+rows.filter(r=>['New','Packed'].includes(r.stage)).length+' awaiting shipment';
-const term=$('query').value.trim().toLowerCase(),stage=$('stage').value;
-$('orderList').replaceChildren();
-for(const r of rows){
-if(stage!=='All'&&stage!==r.stage)continue;
-if(term&&![r.id,r.reference,r.tracking,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
-const card=node('article','');
-card.append(node('strong',(test?'PRACTICE':'MANUAL')+' / '+r.id.slice(0,8).toUpperCase()+' · '+r.stage),node('p',new Date(r.created_at).toLocaleString()+' · '+currency(r.subtotal)+(r.reference?' · '+r.reference:'')));
-for(const l of r.lines)card.append(node('div',l.qty+' × '+l.title+' / '+l.size+' · '+currency(l.qtyl.price)));
-if(r.tracking)card.append(node('p','Tracking · '+r.tracking));
-const timeline=node('details','');timeline.append(node('summary','History'));
-for(const h of r.history)timeline.append(node('p',h.stage+' · '+new Date(h.at).toLocaleString()));
-card.append(timeline);
-function action(label,target){
-const b=node('button',label);b.type='button';
-b.onclick=()=>{
-let code='';
-if(target==='Shipped'){code=prompt('Tracking number or delivery reference',test?'TEST-001':'');if(!code?.trim())return}
-const message=target==='Cancelled'&&!test?'Confirm external refund completed and units are sellable. Cancelling restores stock and sends no money.':'Mark order '+r.id.slice(0,8)+' as '+target+'?';
-if(confirm(message))runOrder('drillions_advance',{order_id:r.id,expected:r.stage,target,tracking_code:code});
-};
-card.append(b)
-}
-if(r.stage==='New')action('Mark packed','Packed');
-if(r.stage==='Packed')action('Mark shipped','Shipped');
-if(r.stage==='Shipped')action('Mark delivered','Delivered');
-if(['New','Packed'].includes(r.stage))action(test?'Cancel test':'Cancel & restore stock','Cancelled');
-$('orderList').append(card);
-}
-if(!$('orderList').childElementCount)$('orderList').textContent='No matching orders.';
+ const test=orderMode==='test',rows=orderRows.filter(r=>r.practice===test);
+ $('orderStats').textContent=rows.length+' orders · '+rows.filter(r=>['New','Packed'].includes(r.stage)).length+' awaiting shipment';
+ const term=$('query').value.trim().toLowerCase(),stage=$('stage').value;
+ $('orderList').replaceChildren();
+ for(const r of rows){
+ if(stage!=='All'&&stage!==r.stage)continue;
+ if(term&&![r.id,r.reference,r.tracking,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
+ const card=node('article','');
+ card.append(node('strong',(test?'PRACTICE':'MANUAL')+' / '+r.id.slice(0,8).toUpperCase()+' · '+r.stage),node('p',new Date(r.created_at).toLocaleString()+' · '+currency(r.subtotal)+(r.reference?' · '+r.reference:'')));
+ for(const l of r.lines)card.append(node('div',l.qty+' × '+l.title+' / '+l.size+' · '+currency(l.qty*l.price)));
+ if(r.tracking)card.append(node('p','Tracking · '+r.tracking));
+ const timeline=node('details','');timeline.append(node('summary','History'));
+ for(const h of r.history)timeline.append(node('p',h.stage+' · '+new Date(h.at).toLocaleString()));
+ card.append(timeline);
+ function action(label,target){
+ const b=node('button',label);b.type='button';
+ b.onclick=()=>{
+ let code='';
+ if(target==='Shipped'){code=prompt('Tracking number or delivery reference',test?'TEST-001':'');if(!code?.trim())return}
+ const message=target==='Cancelled'&&!test?'Confirm external refund completed and units are sellable. Cancelling restores stock and sends no money.':'Mark order '+r.id.slice(0,8)+' as '+target+'?';
+ if(confirm(message))runOrder('drillions_advance',{order_id:r.id,expected:r.stage,target,tracking_code:code});
+ };
+ card.append(b)
+ }
+ if(r.stage==='New')action('Mark packed','Packed');
+ if(r.stage==='Packed')action('Mark shipped','Shipped');
+ if(r.stage==='Shipped')action('Mark delivered','Delivered');
+ if(['New','Packed'].includes(r.stage))action(test?'Cancel test':'Cancel & restore stock','Cancelled');
+ $('orderList').append(card);
+ }
+ if(!$('orderList').childElementCount)$('orderList').textContent='No matching orders.';
 }
 function buildDraft(products){
-$('draft').replaceChildren();
-for(const p of products){
-for(const [size,stock] of Object.entries(p.sizes)){
-const label=node('label',p.title+' / '+size+' · '+currency(p.price)+' · '+stock+' on hand');
-const q=document.createElement('input');q.type='number';q.min=0;q.max=orderMode==='test'?99:Math.min(stock,99);q.step=1;q.value=0;
-q.dataset.product=p.product_id;q.dataset.size=size;q.dataset.cents=Math.round(p.price100);
-label.append(q);$('draft').append(label)
-}}
-calcOrder()
+ $('draft').replaceChildren();
+ for(const p of products){
+ for(const [size,stock] of Object.entries(p.sizes)){
+ const label=node('label',p.title+' / '+size+' · '+currency(p.price)+' · '+stock+' on hand');
+ const q=document.createElement('input');q.type='number';q.min=0;q.max=orderMode==='test'?99:Math.min(stock,99);q.step=1;q.value=0;
+ q.dataset.product=p.product_id;q.dataset.size=size;q.dataset.cents=Math.round(p.price*100);
+ label.append(q);$('draft').append(label)
+ }}
+ calcOrder()
 }
 function draftLines(){
-return [...$('draft').querySelectorAll('input')].filter(q=>q.valueAsNumber>0).map(q=>({id:q.dataset.product,size:q.dataset.size,qty:q.valueAsNumber,cents:Number(q.dataset.cents)}))
+ return [...$('draft').querySelectorAll('input')].filter(q=>q.valueAsNumber>0).map(q=>({id:q.dataset.product,size:q.dataset.size,qty:q.valueAsNumber,cents:Number(q.dataset.cents)}))
 }
 function calcOrder(){
-$('estimate').textContent='Merchandise subtotal · '+currency(draftLines().reduce((sum,r)=>sum+r.qty*r.cents,0)/100)
+ $('estimate').textContent='Merchandise subtotal · '+currency(draftLines().reduce((sum,r)=>sum+r.qty*r.cents,0)/100)
 }
 function setMode(products){
-const practice=orderMode==='test';
-$('mode').value=orderMode;$('manualFields').disabled=practice;$('manualFields').hidden=practice;$('verified').checked=false;$('reference').value='';
-$('stripePanel').hidden=!practice;$('importBag').hidden=!practice;$('record').textContent=practice?'Create practice order':'Record paid sale & reduce stock';
-$('modeNote').textContent=practice?'Test orders stay in this admin account’s shared database. No stock changes, payments or emails.':'Only record externally paid orders at the listed prices. This deducts actual stock. No payment is taken.';
-buildDraft(products);renderOrders()
+ const practice=orderMode==='test';
+ $('mode').value=orderMode;$('manualFields').disabled=practice;$('manualFields').hidden=practice;$('verified').checked=false;$('reference').value='';
+ $('stripePanel').hidden=!practice;$('importBag').hidden=!practice;$('record').textContent=practice?'Create practice order':'Record paid sale & reduce stock';
+ $('modeNote').textContent=practice?'Test orders stay in this admin account’s shared database. No stock changes, payments or emails.':'Only record externally paid orders at the listed prices. This deducts actual stock. No payment is taken.';
+ buildDraft(products);renderOrders()
 }
 async function runOrder(method,args){
-if(!authorized||orderBusy)return;
-const v=++orderVersion,at=epoch;
-orderBusy=true;$('orders').inert=true;$('orderNote').textContent='Loading…';
-let saved=false;
-try{
-if(method){
-const change=await db.rpc(method,args);
-if(change.error)throw change.error;
-saved=true;
-}
-const [a,b]=await Promise.all([db.rpc('drillions_order_list'),db.rpc('drillions_editor')]);
-if(v!==orderVersion||at!==epoch||!authorized)return;
-if(a.error||b.error)throw a.error||b.error;
-orderRows=a.data;drawProducts(b.data);setMode(b.data);
-$('mode').onchange=()=>{orderMode=$('mode').value;setMode(b.data);$('orderNote').textContent=''};
-$('orderNote').textContent=saved?'Saved. Orders and stock refreshed.':'Up to date';
-$('builder').open=false;
-}catch(e){
-if(v!==orderVersion||at!==epoch)return;
-$('orderNote').textContent=(saved?'Saved, refresh failed. ':'')+e.message+' Refresh before retrying.';
-$('record').disabled=true;
-}finally{
-orderBusy=false;$('orders').inert=false;
-if(v===orderVersion&&$('orderNote').textContent.indexOf('retrying')===-1)$('record').disabled=false;
-}
+ if(!authorized||orderBusy)return;
+ const v=++orderVersion,at=epoch;
+ orderBusy=true;$('orders').inert=true;$('orderNote').textContent='Loading…';
+ let saved=false;
+ try{
+ if(method){
+ const change=await db.rpc(method,args);
+ if(change.error)throw change.error;
+ saved=true;
+ }
+ const [a,b]=await Promise.all([db.rpc('drillions_order_list'),db.rpc('drillions_editor')]);
+ if(v!==orderVersion||at!==epoch||!authorized)return;
+ if(a.error||b.error)throw a.error||b.error;
+ orderRows=a.data;drawProducts(b.data);setMode(b.data);
+ $('mode').onchange=()=>{orderMode=$('mode').value;setMode(b.data);$('orderNote').textContent=''};
+ $('orderNote').textContent=saved?'Saved. Orders and stock refreshed.':'Up to date';
+ $('builder').open=false;
+ }catch(e){
+ if(v!==orderVersion||at!==epoch)return;
+ $('orderNote').textContent=(saved?'Saved, refresh failed. ':'')+e.message+' Refresh before retrying.';
+ $('record').disabled=true;
+ }finally{
+ orderBusy=false;$('orders').inert=false;
+ if(v===orderVersion&&$('orderNote').textContent.indexOf('retrying')===-1)$('record').disabled=false;
+ }
 }
 $('orderTab').onclick=()=>{
-if(!authorized||orderBusy)return;
-if([...$('cards').querySelectorAll('span')].some(s=>s.textContent==='Unsaved')&&!confirm('Opening Orders will reload shop stock and discard unsaved shop edits. Continue?'))return;
-$('collection').hidden=true;$('expo').hidden=true;$('orders').hidden=false;runOrder()
+ if(!authorized||orderBusy)return;
+ if([...$('cards').querySelectorAll('span')].some(s=>s.textContent==='Unsaved')&&!confirm('Opening Orders will reload shop stock and discard unsaved shop edits. Continue?'))return;
+ $('collection').hidden=true;$('expo').hidden=true;$('orders').hidden=false;runOrder()
 };
 $('orderRefresh').onclick=()=>runOrder();
 $('query').oninput=$('stage').onchange=renderOrders;
 $('draft').oninput=calcOrder;
 $('importBag').onclick=()=>{
-try{
-const bag=JSON.parse(localStorage.getItem('drillions.shop.bag.1')||'[]');
-if(!Array.isArray(bag)||!bag.length)throw Error();
-for(const q of $('draft').querySelectorAll('input')){
-const r=bag.find(x=>x?.id===q.dataset.product&&x.size===q.dataset.size);
-q.value=Number.isInteger(r?.qty)&&r.qty>0&&r.qty<=99?r.qty:0;
-}
-calcOrder();if(!draftLines().length)throw Error()
-}catch{alert('Save an item to your shop bag in this browser first.')}
+ try{
+ const bag=JSON.parse(localStorage.getItem('drillions.shop.bag.1')||'[]');
+ if(!Array.isArray(bag)||!bag.length)throw Error();
+ for(const q of $('draft').querySelectorAll('input')){
+ const r=bag.find(x=>x?.id===q.dataset.product&&x.size===q.dataset.size);
+ q.value=Number.isInteger(r?.qty)&&r.qty>0&&r.qty<=99?r.qty:0;
+ }
+ calcOrder();if(!draftLines().length)throw Error()
+ }catch{alert('Save an item to your shop bag in this browser first.')}
 };
 $('orderForm').onsubmit=e=>{
-e.preventDefault();
-const basket=draftLines(),testing=orderMode==='test';
-if(!basket.length)return alert('Choose at least one unit.');
-if(!testing&&(!$('verified').checked||$('reference').value.trim().length<3))return alert('Verify payment and enter a unique receipt reference.');
-if(!confirm(testing?'Create a practice order?':'Record this paid order and reduce live stock?'))return;
-runOrder('drillions_record',{order_id:crypto.randomUUID(),testing,receipt:testing?'':$('reference').value.trim(),basket})
+ e.preventDefault();
+ const basket=draftLines(),testing=orderMode==='test';
+ if(!basket.length)return alert('Choose at least one unit.');
+ if(!testing&&(!$('verified').checked||$('reference').value.trim().length<3))return alert('Verify payment and enter a unique receipt reference.');
+ if(!confirm(testing?'Create a practice order?':'Record this paid order and reduce live stock?'))return;
+ runOrder('drillions_record',{order_id:crypto.randomUUID(),testing,receipt:testing?'':$('reference').value.trim(),basket})
 };
 
 const pendingKey='drillions.stripe.test.pending';
 const returned=new URL(location.href).searchParams.get('stripe_test');
 if(returned){
-sessionStorage.removeItem(pendingKey);
-if(/^cs_test_[A-Za-z0-9]{8,250}$/.test(returned))sessionStorage.setItem(pendingKey,returned);
-const clean=new URL(location.href);clean.searchParams.delete('stripe_test');history.replaceState(null,'',clean);
+ sessionStorage.removeItem(pendingKey);
+ if(/^cs_test_[A-Za-z0-9]{8,250}$/.test(returned))sessionStorage.setItem(pendingKey,returned);
+ const clean=new URL(location.href);clean.searchParams.delete('stripe_test');history.replaceState(null,'',clean);
 }
 async function stripeCall(payload){
-const {data,error}=await db.functions.invoke('drillions-stripe-test',{body:payload});
-if(error){
-let note;
-try{note=(await error.context.json()).error}catch{}
-throw Error(note||'Check your admin session and Stripe test function deployment.');
-}
-return data;
+ const {data,error}=await db.functions.invoke('drillions-stripe-test',{body:payload});
+ if(error){
+ let note;
+ try{note=(await error.context.json()).error}catch{}
+ throw Error(note||'Check your admin session and Stripe test function deployment.');
+ }
+ return data;
 }
 $('stripeTest').onclick=async()=>{
-if(!authorized||orderMode!=='test'||orderBusy||!$('orderForm').reportValidity())return;
-const basket=draftLines();
-if(!basket.length)return alert('Select a product quantity first.');
-const at=epoch;
-orderBusy=true;$('orders').inert=true;
-$('stripeNote').textContent='Opening Stripe test checkout…';
-try{
-const result=await stripeCall({action:'create',requestId:crypto.randomUUID(),basket});
-if(at!==epoch||!authorized)return;
-const url=new URL(result.url);
-if(url.origin!=='https://checkout.stripe.com')throw Error('Unexpected destination.');
-location.assign(url.href);
-}catch(e){if(at===epoch)$('stripeNote').textContent=e.message}
-finally{orderBusy=false;$('orders').inert=false}
+ if(!authorized||orderMode!=='test'||orderBusy||!$('orderForm').reportValidity())return;
+ const basket=draftLines();
+ if(!basket.length)return alert('Select a product quantity first.');
+ const at=epoch;
+ orderBusy=true;$('orders').inert=true;
+ $('stripeNote').textContent='Opening Stripe test checkout…';
+ try{
+ const result=await stripeCall({action:'create',requestId:crypto.randomUUID(),basket});
+ if(at!==epoch||!authorized)return;
+ const url=new URL(result.url);
+ if(url.origin!=='https://checkout.stripe.com')throw Error('Unexpected destination.');
+ location.assign(url.href);
+ }catch(e){if(at===epoch)$('stripeNote').textContent=e.message}
+ finally{orderBusy=false;$('orders').inert=false}
 };
 async function verifyTest(){
-const session=sessionStorage.getItem(pendingKey);
-if(!authorized||orderBusy||!session)return;
-const at=epoch;
-$('retryTest').hidden=true;
-$('orders').hidden=false;$('collection').hidden=true;$('expo').hidden=true;
-$('orders').inert=true;orderBusy=true;
-$('stripeNote').textContent='Verifying Stripe test payment…';
-try{
-const result=await stripeCall({action:'verify',session});
-if(at!==epoch||!authorized)return;
-sessionStorage.removeItem(pendingKey);
-$('stripeNote').textContent='Stripe test confirmed · '+currency(result.subtotal/100)+' · Practice order '+result.order.slice(0,8).toUpperCase()+'. No money moved.';
-orderMode='test';
-}catch(e){
-if(at===epoch){$('stripeNote').textContent=e.message;$('retryTest').hidden=false}
-}finally{orderBusy=false;$('orders').inert=false}
-if(at===epoch&&authorized)await runOrder();
+ const session=sessionStorage.getItem(pendingKey);
+ if(!authorized||orderBusy||!session)return;
+ const at=epoch;
+ $('retryTest').hidden=true;
+ $('orders').hidden=false;$('collection').hidden=true;$('expo').hidden=true;
+ $('orders').inert=true;orderBusy=true;
+ $('stripeNote').textContent='Verifying Stripe test payment…';
+ try{
+ const result=await stripeCall({action:'verify',session});
+ if(at!==epoch||!authorized)return;
+ sessionStorage.removeItem(pendingKey);
+ $('stripeNote').textContent='Stripe test confirmed · '+currency(result.subtotal/100)+' · Practice order '+result.order.slice(0,8).toUpperCase()+'. No money moved.';
+ orderMode='test';
+ }catch(e){
+ if(at===epoch){$('stripeNote').textContent=e.message;$('retryTest').hidden=false}
+ }finally{orderBusy=false;$('orders').inert=false}
+ if(at===epoch&&authorized)await runOrder();
 }
 $('retryTest').onclick=verifyTest;
 
 function hidePrivate(){
-orderReset();epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
-$('expo').hidden=true;$('collection').hidden=false;
+ orderReset();epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
+ $('expo').hidden=true;$('collection').hidden=false;
 }
 function expire(){
-if(!authorized)return;
-hidePrivate();status('Session locked. Sign in again.');
-db.auth.signOut({scope:'local'}).catch(()=>{});
+ if(!authorized)return;
+ hidePrivate();status('Session locked. Sign in again.');
+ db.auth.signOut({scope:'local'}).catch(()=>{});
 }
-function activity(){if(authorized){clearTimeout(timer);timer=setTimeout(expire,15601000)}}
+function activity(){if(authorized){clearTimeout(timer);timer=setTimeout(expire,15*60*1000)}}
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,activity);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')hidePrivate()});
 $('logout').onclick=expire;
 $('shopTab').onclick=()=>{if(orderBusy)return;$('orders').hidden=true;$('expo').hidden=true;$('collection').hidden=false};
 $('expoTab').onclick=async()=>{if(orderBusy)return;$('orders').hidden=true;
-if(!authorized)return;
-$('collection').hidden=true;$('expo').hidden=false;
-try{await load()}catch(e){status(e.message)}
+ if(!authorized)return;
+ $('collection').hidden=true;$('expo').hidden=false;
+ try{await load()}catch(e){status(e.message)}
 };
 function summary(){
-const sizes=[...$('cards').querySelectorAll('input[data-saved]')];
-$('summary').textContent=sizes.length+' variants  /  '+sizes.reduce((a,x)=>a+Number(x.dataset.saved),0)+' units on hand';
+ const sizes=[...$('cards').querySelectorAll('input[data-saved]')];
+ $('summary').textContent=sizes.length+' variants  /  '+sizes.reduce((a,x)=>a+Number(x.dataset.saved),0)+' units on hand';
 }
 function drawProducts(products){
-$('cards').replaceChildren();
-for(const p of products){
-const panel=document.createElement('form');
-panel.innerHTML='<h2></h2><div class="fields"><label>Product name<input required maxlength="120" name="titleField"></label><label>Price in USD<input required name="amount" type="number" min=".01" step=".01"></label></div><label>Description<textarea rows="3" maxlength="3000" name="details"></textarea></label><label>Photo URL (HTTPS, optional)<input name="photo" type="url" placeholder="Keep the illustration"></label><div class="sizes"></div><button>Save product and stock</button> <span role="status"></span>';
-const fields=panel.elements,info=panel.querySelector('span'),heading=panel.querySelector('h2');
-heading.textContent=p.title;fields.titleField.value=p.title;fields.amount.value=p.price;fields.details.value=p.description;fields.photo.value=p.photo;
-const inputs={};
-for(const size of ['S','M','L','XL','3XL Tall','42 mm',...Object.keys(p.sizes)]){
-if(!Object.hasOwn(p.sizes,size)||Object.hasOwn(inputs,size))continue;
-const l=document.createElement('label'),i=document.createElement('input');
-l.textContent=size;i.required=true;i.type='number';i.min=0;i.max=2147483647;i.step=1;i.value=i.dataset.saved=p.sizes[size];
-inputs[size]=i;l.append(i);panel.querySelector('.sizes').append(l);
-}
-panel.oninput=()=>info.textContent='Unsaved';
-panel.onsubmit=async e=>{
-e.preventDefault();if(!authorized||panel.inert)return;
-const photo=fields.photo.value.trim();
-if(photo&&!safeImage(photo)){info.textContent='Use an HTTPS image URL.';return}
-const quantities=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.valueAsNumber]));
-if(!confirm('Publish '+fields.titleField.value+' at $'+fields.amount.value+' with '+Object.entries(quantities).map(([k,v])=>k+' × '+v).join(', ')+'?'))return;
-const at=epoch;panel.inert=true;info.textContent='Saving…';
-try{
-const {data,error}=await db.rpc('drillions_save',{item:p.product_id,rev:p.revision,old_sizes:p.sizes,quantities,new_title:fields.titleField.value.trim(),amount:fields.amount.valueAsNumber,details:fields.details.value,image_link:photo});
-if(error)throw error;if(at!==epoch)return;
-if(data!==p.revision+1)throw Error('Reload to verify the save.');
-p.revision=data;p.sizes=quantities;
-for(const [k,i] of Object.entries(inputs))i.dataset.saved=quantities[k];
-heading.textContent=fields.titleField.value.trim();summary();info.textContent='Saved';
-}catch(e){info.textContent=e.message}finally{panel.inert=false}
-};
-$('cards').append(panel);
-}
-summary();
+ $('cards').replaceChildren();
+ for(const p of products){
+ const panel=document.createElement('form');
+ panel.innerHTML='<h2></h2><div class="fields"><label>Product name<input required maxlength="120" name="titleField"></label><label>Price in USD<input required name="amount" type="number" min=".01" step=".01"></label></div><label>Description<textarea rows="3" maxlength="3000" name="details"></textarea></label><label>Photo URL (HTTPS, optional)<input name="photo" type="url" placeholder="Keep the illustration"></label><div class="sizes"></div><button>Save product and stock</button> <span role="status"></span>';
+ const fields=panel.elements,info=panel.querySelector('span'),heading=panel.querySelector('h2');
+ heading.textContent=p.title;fields.titleField.value=p.title;fields.amount.value=p.price;fields.details.value=p.description;fields.photo.value=p.photo;
+ const inputs={};
+ for(const size of ['S','M','L','XL','3XL Tall','42 mm',...Object.keys(p.sizes)]){
+ if(!Object.hasOwn(p.sizes,size)||Object.hasOwn(inputs,size))continue;
+ const l=document.createElement('label'),i=document.createElement('input');
+ l.textContent=size;i.required=true;i.type='number';i.min=0;i.max=2147483647;i.step=1;i.value=i.dataset.saved=p.sizes[size];
+ inputs[size]=i;l.append(i);panel.querySelector('.sizes').append(l);
+ }
+ panel.oninput=()=>info.textContent='Unsaved';
+ panel.onsubmit=async e=>{
+ e.preventDefault();if(!authorized||panel.inert)return;
+ const photo=fields.photo.value.trim();
+ if(photo&&!safeImage(photo)){info.textContent='Use an HTTPS image URL.';return}
+ const quantities=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.valueAsNumber]));
+ if(!confirm('Publish '+fields.titleField.value+' at $'+fields.amount.value+' with '+Object.entries(quantities).map(([k,v])=>k+' × '+v).join(', ')+'?'))return;
+ const at=epoch;panel.inert=true;info.textContent='Saving…';
+ try{
+ const {data,error}=await db.rpc('drillions_save',{item:p.product_id,rev:p.revision,old_sizes:p.sizes,quantities,new_title:fields.titleField.value.trim(),amount:fields.amount.valueAsNumber,details:fields.details.value,image_link:photo});
+ if(error)throw error;if(at!==epoch)return;
+ if(data!==p.revision+1)throw Error('Reload to verify the save.');
+ p.revision=data;p.sizes=quantities;
+ for(const [k,i] of Object.entries(inputs))i.dataset.saved=quantities[k];
+ heading.textContent=fields.titleField.value.trim();summary();info.textContent='Saved';
+ }catch(e){info.textContent=e.message}finally{panel.inert=false}
+ };
+ $('cards').append(panel);
+ }
+ summary();
 }
 async function check(){
-hidePrivate();const at=epoch;
-const {data:{user},error}=await db.auth.getUser();
-if(at!==epoch||error||!user)return;
-const result=await db.rpc('drillions_editor');
-if(at!==epoch)return;
-if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
-drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
-$('identity').textContent=user.email;$('status').textContent='';activity();
-if(sessionStorage.getItem(pendingKey))await verifyTest();
-else if(returned==='cancel'){$('orderTab').click();$('stripeNote').textContent='Stripe test cancelled. No order created.'}
+ hidePrivate();const at=epoch;
+ const {data:{user},error}=await db.auth.getUser();
+ if(at!==epoch||error||!user)return;
+ const result=await db.rpc('drillions_editor');
+ if(at!==epoch)return;
+ if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
+ drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
+ $('identity').textContent=user.email;$('status').textContent='';activity();
+ if(sessionStorage.getItem(pendingKey))await verifyTest();
+ else if(returned==='cancel'){$('orderTab').click();$('stripeNote').textContent='Stripe test cancelled. No order created.'}
 }
 const params=new URLSearchParams(location.search);
 const authError=params.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
@@ -328,6 +329,7 @@ $('loginForm').querySelector('button').disabled=false;
 show(authError||'');
 await check();
 if(!authorized&&params.has('code')&&!$('status').textContent)show('Sign-in did not finish. Start Google sign-in again in this tab.');
+
 
 }catch(err){show('Admin setup failed. '+err.message)}
 })();
