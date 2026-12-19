@@ -3,8 +3,28 @@
 .image-panel{border:1px solid #555;padding:18px;margin:12px 0 20px}.drop-zone{border:1px dashed #888;padding:20px;text-align:center;cursor:pointer}.drop-zone.drag{background:#333}.drop-zone small,.image-note{display:block;color:#aaa;margin-top:10px}#imagePreview{width:180px;height:180px;object-fit:contain;background:#080808;border:1px solid #555;margin:12px 0}.product .thumbnail{width:76px;height:76px;object-fit:contain;background:#080808}.image-panel h3{margin-top:0}
 
 body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;border-radius:6px}header,nav,.sizes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{margin-right:auto}nav a{color:white;margin-left:auto}#cards form{border-radius:14px;margin:18px 0;padding:24px}h1{margin-bottom:8px}h2{margin-top:4px}.sizes label{flex:1;min-width:80px;max-width:160px}input,textarea{border-radius:6px}#summary,#cards span{color:#dfff80}#identity{letter-spacing:0}#expoTab{background:#333;color:white}#cards span{display:inline-block;margin:8px}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
+#orders select{background:#1e2622;color:white;border:1px solid #58625c;padding:12px;border-radius:6px;font:inherit}
+.orderbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0}.orderbar input{flex:1;min-width:185px;margin:0}
+#orders article,#builder{margin:14px 0;padding:20px;background:#181f1a;border-radius:12px}
+#orders summary{cursor:pointer;color:#dfff80;font-weight:bold}#orders details{margin:14px 0}#orders button{margin:4px 8px 4px 0}
+#orders article strong,#estimate{color:#dfff80}#orderNote{overflow-wrap:anywhere}#orders article{overflow-wrap:anywhere}#orders fieldset{border:1px solid #666}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
 <section id="collection"><h1>Products &amp; inventory</h1><strong id="summary"></strong><p>Enter sellable units by size. Changes publish to the shop. Payment links and checkout settings stay separate.</p><div id="cards"></div></section>
+<section id="orders" hidden>
+<h1>Orders</h1>
+<div class="orderbar"><select id="mode" aria-label="Order mode"><option value="test">Practice</option><option value="manual">Paid manually</option></select><strong id="orderStats"></strong><button id="orderRefresh">Refresh</button></div>
+<p id="modeNote"></p><p id="orderNote" role="status"></p>
+<details id="builder"><summary>+ New order</summary>
+<form id="orderForm">
+<button type="button" id="importBag">Use my shop bag</button>
+<p>Enter quantities. Use zero for items to skip. Only merchandise is included.</p>
+<div class="fields" id="draft"></div>
+<fieldset id="manualFields" hidden disabled><label>External payment reference<input id="reference" required minlength="3" maxlength="100"></label>
+<label class="check"><input id="verified" type="checkbox" required> I verified payment and the item subtotal. No card or customer details entered.</label></fieldset>
+<p id="estimate"></p><button id="record" disabled>Create practice order</button>
+</form></details>
+<div class="orderbar"><input id="query" type="search" aria-label="Find an order" placeholder="Search by order, product or tracking"><select id="stage" aria-label="Order stage"><option>All</option><option>New</option><option>Packed</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div>
+<div id="orderList"></div></section>
 <section id="expo" hidden><h1>Expo catalog</h1><p>These demo products are separate from the retail shop.</p><div class="stats"><article>Products<strong id="count">0</strong></article><article>Stock units<strong id="units">0</strong></article><article>Retail inventory value<strong id="value">$0</strong></article></div><h2 id="formTitle">Add product</h2><form id="productForm"><div class="fields"><label>Name<input name="name" required></label><label>Category<input name="category" required></label><label>Price ($)<input name="price" type="number" min="0" step=".01" required></label><label>Sale price ($)<input name="sale_price" type="number" min="0" step=".01"></label><label>Stock<input name="stock" type="number" min="0" step="1" value="0" required></label><label>Image URL (optional)<input name="image_url" type="url"></label><label>Sizes (comma separated)<input name="sizes"></label><label>Colors (comma separated)<input name="colors"></label></div><section class="image-panel"><h3>Product photography</h3><label id="dropZone" class="drop-zone">Choose or drop a product photo<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WEBP · maximum 5 MB</small></label><img id="imagePreview" alt="Product image preview" hidden><p id="imageStatus" role="status"></p><button type="button" id="removeImage">Remove image from product</button><p class="image-note">The photo uploads when you save the product.</p></section><label>Description<textarea name="description"></textarea></label><label class="check"><input name="active" type="checkbox" checked> Active product</label><button>Save product</button> <button type="button" id="cancel">Clear form</button></form><h2>Catalog</h2><div id="catalog"></div></section></section></main><script>
 (async function(){
 const show=msg=>{document.getElementById('status').textContent=msg};
@@ -56,8 +76,129 @@ async function load(){if(!authorized)return;const {data,error}=await db.from('pr
 $('cancel').onclick=()=>{if(!saving)reset();};
 form.onsubmit=async e=>{e.preventDefault();if(!authorized||saving)return;saving=true;const b=form.querySelector('button:not([type=button])');b.disabled=true;const f=form.elements;const list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);const p={name:f.name.value.trim(),category:f.category.value.trim(),price:Number(f.price.value),sale_price:f.sale_price.value===''?null:Number(f.sale_price.value),stock:Number(f.stock.value),image_url:f.image_url.value.trim()||null,description:f.description.value.trim(),sizes:list(f.sizes.value),colors:list(f.colors.value),active:f.active.checked};try{if(!p.name||!p.category)throw Error('Name and category are required.');if(p.sale_price!==null&&p.sale_price>p.price)throw Error('Sale price cannot exceed regular price.');if(p.image_url&&!safeImage(p.image_url))throw Error('Image URL must use HTTPS.');if(pendingImage){status('Uploading image...');p.image_url=await uploadImage(pendingImage);form.elements.image_url.value=p.image_url;clearPending();}const query=editing===null?db.from('products').insert(p):db.from('products').update(p).eq('id',editing);const {error}=await query.select('id').single();if(error)throw error;reset();await load();status('Product saved.');}catch(err){status(err.message);}finally{saving=false;b.disabled=false;}};
 let epoch=0,timer;
+let orderRows=[],orderBusy=false,orderVersion=0,orderMode='test';
+const currency=n=>'$'+Number(n).toFixed(2);
+function orderReset(){
+ orderVersion++;orderRows=[];orderMode='test';
+ $('orders').hidden=true;$('orderList').replaceChildren();$('draft').replaceChildren();
+ $('orderNote').textContent='';$('reference').value='';$('verified').checked=false;
+ $('orderStats').textContent='';$('query').value='';$('stage').value='All';$('mode').value='test';
+}
+function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function renderOrders(){
+ const test=orderMode==='test',rows=orderRows.filter(r=>r.practice===test);
+ $('orderStats').textContent=rows.length+' orders · '+rows.filter(r=>['New','Packed'].includes(r.stage)).length+' awaiting shipment';
+ const term=$('query').value.trim().toLowerCase(),stage=$('stage').value;
+ $('orderList').replaceChildren();
+ for(const r of rows){
+ if(stage!=='All'&&stage!==r.stage)continue;
+ if(term&&![r.id,r.reference,r.tracking,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
+ const card=node('article','');
+ card.append(node('strong',(test?'PRACTICE':'MANUAL')+' / '+r.id.slice(0,8).toUpperCase()+' · '+r.stage),node('p',new Date(r.created_at).toLocaleString()+' · '+currency(r.subtotal)+(r.reference?' · '+r.reference:'')));
+ for(const l of r.lines)card.append(node('div',l.qty+' × '+l.title+' / '+l.size+' · '+currency(l.qty*l.price)));
+ if(r.tracking)card.append(node('p','Tracking · '+r.tracking));
+ const timeline=node('details','');timeline.append(node('summary','History'));
+ for(const h of r.history)timeline.append(node('p',h.stage+' · '+new Date(h.at).toLocaleString()));
+ card.append(timeline);
+ function action(label,target){
+ const b=node('button',label);b.type='button';
+ b.onclick=()=>{
+ let code='';
+ if(target==='Shipped'){code=prompt('Tracking number or delivery reference',test?'TEST-001':'');if(!code?.trim())return}
+ const message=target==='Cancelled'&&!test?'Confirm external refund completed and units are sellable. Cancelling restores stock and sends no money.':'Mark order '+r.id.slice(0,8)+' as '+target+'?';
+ if(confirm(message))runOrder('drillions_advance',{order_id:r.id,expected:r.stage,target,tracking_code:code});
+ };
+ card.append(b)
+ }
+ if(r.stage==='New')action('Mark packed','Packed');
+ if(r.stage==='Packed')action('Mark shipped','Shipped');
+ if(r.stage==='Shipped')action('Mark delivered','Delivered');
+ if(['New','Packed'].includes(r.stage))action(test?'Cancel test':'Cancel & restore stock','Cancelled');
+ $('orderList').append(card);
+ }
+ if(!$('orderList').childElementCount)$('orderList').textContent='No matching orders.';
+}
+function buildDraft(products){
+ $('draft').replaceChildren();
+ for(const p of products){
+ for(const [size,stock] of Object.entries(p.sizes)){
+ const label=node('label',p.title+' / '+size+' · '+currency(p.price)+' · '+stock+' on hand');
+ const q=document.createElement('input');q.type='number';q.min=0;q.max=orderMode==='test'?99:Math.min(stock,99);q.step=1;q.value=0;
+ q.dataset.product=p.product_id;q.dataset.size=size;q.dataset.cents=Math.round(p.price*100);
+ label.append(q);$('draft').append(label)
+ }}
+ calcOrder()
+}
+function draftLines(){
+ return [...$('draft').querySelectorAll('input')].filter(q=>q.valueAsNumber>0).map(q=>({id:q.dataset.product,size:q.dataset.size,qty:q.valueAsNumber,cents:Number(q.dataset.cents)}))
+}
+function calcOrder(){
+ $('estimate').textContent='Merchandise subtotal · '+currency(draftLines().reduce((sum,r)=>sum+r.qty*r.cents,0)/100)
+}
+function setMode(products){
+ const practice=orderMode==='test';
+ $('mode').value=orderMode;$('manualFields').disabled=practice;$('manualFields').hidden=practice;$('verified').checked=false;$('reference').value='';
+ $('importBag').hidden=!practice;$('record').textContent=practice?'Create practice order':'Record paid sale & reduce stock';
+ $('modeNote').textContent=practice?'Test orders stay in this admin account’s shared database. No stock changes, payments or emails.':'Only record externally paid orders at the listed prices. This deducts actual stock. No payment is taken.';
+ buildDraft(products);renderOrders()
+}
+async function runOrder(method,args){
+ if(!authorized||orderBusy)return;
+ const v=++orderVersion,at=epoch;
+ orderBusy=true;$('orders').inert=true;$('orderNote').textContent='Loading…';
+ let saved=false;
+ try{
+ if(method){
+ const change=await db.rpc(method,args);
+ if(change.error)throw change.error;
+ saved=true;
+ }
+ const [a,b]=await Promise.all([db.rpc('drillions_order_list'),db.rpc('drillions_editor')]);
+ if(v!==orderVersion||at!==epoch||!authorized)return;
+ if(a.error||b.error)throw a.error||b.error;
+ orderRows=a.data;drawProducts(b.data);setMode(b.data);
+ $('mode').onchange=()=>{orderMode=$('mode').value;setMode(b.data);$('orderNote').textContent=''};
+ $('orderNote').textContent=saved?'Saved. Orders and stock refreshed.':'Up to date';
+ $('builder').open=false;
+ }catch(e){
+ if(v!==orderVersion||at!==epoch)return;
+ $('orderNote').textContent=(saved?'Saved, refresh failed. ':'')+e.message+' Refresh before retrying.';
+ $('record').disabled=true;
+ }finally{
+ orderBusy=false;$('orders').inert=false;
+ if(v===orderVersion&&$('orderNote').textContent.indexOf('retrying')===-1)$('record').disabled=false;
+ }
+}
+$('orderTab').onclick=()=>{
+ if(!authorized||orderBusy)return;
+ if([...$('cards').querySelectorAll('span')].some(s=>s.textContent==='Unsaved')&&!confirm('Opening Orders will reload shop stock and discard unsaved shop edits. Continue?'))return;
+ $('collection').hidden=true;$('expo').hidden=true;$('orders').hidden=false;runOrder()
+};
+$('orderRefresh').onclick=()=>runOrder();
+$('query').oninput=$('stage').onchange=renderOrders;
+$('draft').oninput=calcOrder;
+$('importBag').onclick=()=>{
+ try{
+ const bag=JSON.parse(localStorage.getItem('drillions.shop.bag.1')||'[]');
+ if(!Array.isArray(bag)||!bag.length)throw Error();
+ for(const q of $('draft').querySelectorAll('input')){
+ const r=bag.find(x=>x?.id===q.dataset.product&&x.size===q.dataset.size);
+ q.value=Number.isInteger(r?.qty)&&r.qty>0&&r.qty<=99?r.qty:0;
+ }
+ calcOrder();if(!draftLines().length)throw Error()
+ }catch{alert('Save an item to your shop bag in this browser first.')}
+};
+$('orderForm').onsubmit=e=>{
+ e.preventDefault();
+ const basket=draftLines(),testing=orderMode==='test';
+ if(!basket.length)return alert('Choose at least one unit.');
+ if(!testing&&(!$('verified').checked||$('reference').value.trim().length<3))return alert('Verify payment and enter a unique receipt reference.');
+ if(!confirm(testing?'Create a practice order?':'Record this paid order and reduce live stock?'))return;
+ runOrder('drillions_record',{order_id:crypto.randomUUID(),testing,receipt:testing?'':$('reference').value.trim(),basket})
+};
+
 function hidePrivate(){
- epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
+ orderReset();epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
  $('expo').hidden=true;$('collection').hidden=false;
 }
 function expire(){
@@ -70,8 +211,8 @@ for(const event of ['pointerdown','keydown'])document.addEventListener(event,act
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')hidePrivate()});
 $('logout').onclick=expire;
-$('shopTab').onclick=()=>{$('expo').hidden=true;$('collection').hidden=false};
-$('expoTab').onclick=async()=>{
+$('shopTab').onclick=()=>{if(orderBusy)return;$('orders').hidden=true;$('expo').hidden=true;$('collection').hidden=false};
+$('expoTab').onclick=async()=>{if(orderBusy)return;$('orders').hidden=true;
  if(!authorized)return;
  $('collection').hidden=true;$('expo').hidden=false;
  try{await load()}catch(e){status(e.message)}
