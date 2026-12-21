@@ -1,3 +1,4 @@
+
 <!doctype html><html lang="en"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drillions / Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#090909;color:#eee;font:15px Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:24px;border-bottom:1px solid #444;letter-spacing:2px}main{max-width:1050px;margin:auto;padding:24px}h1{font:42px Georgia,serif}h2{font:28px Georgia,serif}form,article{border:1px solid #444;padding:20px;background:#151515}#login{max-width:440px;margin:auto}label{display:block;margin-bottom:14px;color:#ccc}input,textarea{display:block;width:100%;padding:12px;background:#080808;border:1px solid #666;color:white;margin-top:7px;font:inherit}button{padding:12px 18px;background:white;color:black;border:1px solid #aaa;cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:wait}.fields,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats strong{display:block;font-size:26px;margin-top:12px}.check input{display:inline;width:auto}.product{display:flex;align-items:center;gap:12px;border-bottom:1px solid #444;padding:16px 0;flex-wrap:wrap}.product div{flex:1;min-width:180px}.product small{display:block;color:#aaa;margin-top:6px}#status{white-space:pre-wrap;color:#ddd}[hidden]{display:none!important}@media(max-width:600px){.fields,.stats{grid-template-columns:1fr}h1{font-size:32px}}
 
 .image-panel{border:1px solid #555;padding:18px;margin:12px 0 20px}.drop-zone{border:1px dashed #888;padding:20px;text-align:center;cursor:pointer}.drop-zone.drag{background:#333}.drop-zone small,.image-note{display:block;color:#aaa;margin-top:10px}#imagePreview{width:180px;height:180px;object-fit:contain;background:#080808;border:1px solid #555;margin:12px 0}.product .thumbnail{width:76px;height:76px;object-fit:contain;background:#080808}.image-panel h3{margin-top:0}
@@ -8,7 +9,20 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 #orders article,#builder{margin:14px 0;padding:20px;background:#181f1a;border-radius:12px}
 #orders summary{cursor:pointer;color:#dfff80;font-weight:bold}#orders details{margin:14px 0}#orders button{margin:4px 8px 4px 0}
 #orders article strong,#estimate{color:#dfff80}#orderNote{overflow-wrap:anywhere}#orders article{overflow-wrap:anywhere}#orders fieldset{border:1px solid #666}
+
+#profitPanel{border:1px solid #354056;border-radius:14px;padding:18px;margin:18px 0;background:#0b101b;color:#fff}
+#profitPanel summary{font-weight:bold;font-size:17px;color:#91dfff;cursor:pointer}
+#profitPanel details{padding:18px 0;border-top:1px solid #333b49}
+#profitPanel p{color:#bdc8da;line-height:1.5}
+#profitPanel .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(182px,100%),1fr));gap:12px}
+#profitPanel article{background:#141e30;border:0;border-radius:9px;padding:16px}
+#profitPanel strong{display:block;font-size:24px;margin-top:10px;color:#91f5df;overflow-wrap:anywhere}
+#profitPanel progress{display:block;width:100%;accent-color:#41cebb;margin:20px 0 10px}
+#profitPanel select{display:block;background:#080808;color:white;padding:11px;width:100%;font:inherit;margin-top:7px}
+.pbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#profitPanel #pAdvice{color:#91f5df}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
+<details id="profitPanel"><summary>Profit &amp; ads</summary><div id="profitBody"></div></details>
 <section id="collection"><h1>Products &amp; inventory</h1><strong id="summary"></strong><p>Enter sellable units by size. Changes publish to the shop. Payment links and checkout settings stay separate.</p><div id="cards"></div></section>
 <section id="orders" hidden>
 <h1>Orders</h1>
@@ -69,7 +83,7 @@ async function uploadImage(file){const ext={'image/jpeg':'jpg','image/png':'png'
 const status = message => $('status').textContent = message;
 const money = n => Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
 function reset(){editing=null;form.reset();clearPending();$('formTitle').textContent='Add product';}
-function lock(){authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
+function lock(){$('profitPanel').open=false;$('profitBody').replaceChildren();authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
 async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('*').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stock*Number(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=`${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'}`;info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', '):p[key]??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
 
 
@@ -251,7 +265,7 @@ async function verifyTest(){
 }
 $('retryTest').onclick=verifyTest;
 
-function hidePrivate(){
+function hidePrivate(){$('profitPanel').open=false;$('profitBody').replaceChildren();
  orderReset();epoch++;clearTimeout(timer);lock();$('cards').replaceChildren();$('identity').textContent='';$('summary').textContent='';
  $('expo').hidden=true;$('collection').hidden=false;
 }
@@ -310,6 +324,79 @@ function drawProducts(products){
  }
  summary();
 }
+function profitCalc(rows,v){
+ const paid=rows.filter(r=>r.practice===false&&r.stage!=='Cancelled');
+ const unit=id=>v[id]/({tee:6,cargo:7,denim:4,watch:2})[id];let sales=0,cost=0,units=0;
+ for(const r of paid){
+  sales+=Math.round(Number(r.subtotal)*100);
+  for(const l of r.lines){
+   const n=Number(l.qty);
+   if(!['tee','cargo','denim','watch'].includes(l.id)||!Number.isInteger(n)||n<=0)throw Error('Check order lines and product costs.');
+   units+=n;cost+=unit(l.id)*n;
+  }
+ }
+ cost=Math.round(cost);const revenue=sales+v.delivery-v.refunds;
+ const net=revenue-cost-v.ads-v.labels-v.fees-v.other;
+ const spend=v.tee+v.cargo+v.denim+v.watch;
+ const contribution=v.sale-Math.ceil(unit(v.item))-v.post-v.flat-Math.round(v.sale*v.rate/10000);
+ return {sales,cost,units,net,spend,revenue,contribution,count:paid.length};
+}
+function installProfit(uid){
+ const root=$('profitBody'), panel=$('profitPanel');
+ const key='drillions.profit.v1.'+uid;
+ let rows=null,version=0;
+ root.innerHTML=`<div class="pbar"><h2>Profit & expenses</h2><button id="pRefresh">Refresh sales</button></div>
+ <p id="pMsg" role="status"></p><div id="pResults"></div>
+ <details><summary>Inventory • 19 pieces</summary><p>Enter the total for each batch including inbound shipping. Update with final invoices. Changes apply to all sales.</p><div class="pgrid" id="pCosts"></div></details>
+ <details open><summary>All-time totals in USD</summary><p>Enter cumulative amounts for recorded sales. Exclude sales tax. Include returns postage in shipping. Refunds reduce sales without restocking.</p><div class="pgrid" id="pExpenses"></div></details>
+ <p id="pSaved">Inputs save only in this browser for your admin ID. Clearing site data removes them.</p>
+ <details open><summary>Ad calculator • scenario only</summary><p>One item per order with free shipping to the buyer. Fee assumptions are editable. This does not spend money.</p>
+ <div class="pgrid" id="pPlan"><label>Product<select id="pItem"><option value="tee">Heavy tee</option><option value="cargo">Cargo pants</option><option value="denim">Denim shirt</option><option value="watch">Watch</option></select></label></div><p id="pAdvice"></p></details>`;
+ const fields={pCosts:{tee:['Heavy tee × 6',54.02],cargo:['Cargo pants × 7',61.40],denim:['Denim shirt × 4',70],watch:['Watch × 2',36]},pExpenses:{delivery:['Shipping collected',0],labels:['Shipping & supplies',0],fees:['Actual processing fees',0],refunds:['Refunds issued',0],ads:['Ads spent',0],other:['Other expenses',0]},pPlan:{sale:['Selling price',20],post:['Shipping & supplies',5],rate:['Fee percentage',2.9],flat:['Fixed fee',.30],budget:['Proposed ad budget',100]}};
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{}
+ if(['tee','cargo','denim','watch'].includes(saved.item))$('pItem').value=saved.item;const inputs={};
+ for(const [group,list] of Object.entries(fields))for(const [id,[label,val]] of Object.entries(list)){
+  const wrap=document.createElement('label'),inp=document.createElement('input');
+  wrap.textContent=label;Object.assign(inp,{type:'number',min:'0',max:id==='rate'?'100':'9999999',step:'0.01',required:true,value:saved[id]??val});
+  inputs[id]=inp;wrap.append(inp);$(group).append(wrap);
+ }
+ const usd=n=>(n/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
+ function draw(save=false){
+  if(!authorized||!root.isConnected||!root.contains(inputs.tee))return;
+  $('pResults').replaceChildren();$('pAdvice').textContent='';
+  const v={item:$('pItem').value},data={item:v.item};
+  for(const [id,input] of Object.entries(inputs)){
+   if(!input.validity.valid){$('pResults').textContent='Complete all amounts with valid numbers to calculate.';return}
+   data[id]=input.value;v[id]=Math.round(input.valueAsNumber*100);
+  }
+  if(save)try{localStorage.setItem(key,JSON.stringify(data));$('pSaved').textContent='Saved in this browser only. Clearing site data removes your inputs.'}catch{$('pSaved').textContent='Storage unavailable. Changes are temporary.'}
+  const c=profitCalc([],v).contribution;
+  $('pAdvice').textContent=c<=0?'No positive margin before ads. Review the price and costs.':'Break-even ad cost per sale '+usd(c)+' • '+Math.ceil((v.budget+10000)/c)+' sales to earn $100 after '+usd(v.budget)+' in ads, before other expenses and taxes.';
+  if(!rows)return;
+  const t=profitCalc(rows,v);
+  $('pResults').innerHTML=`<div class="pgrid">${[['Estimated profit',t.net],['Gross product sales',t.sales],['Cost of items sold',t.cost],['Opening inventory',t.spend]].map(([name,n])=>'<article>'+name+'<strong>'+usd(n)+'</strong></article>').join('')}</div>
+  <progress max="10000" value="${Math.max(0,Math.min(t.net,10000))}"></progress>
+  <b>${t.net>=10000?'$100 goal reached':usd(10000-t.net)+' to your $100 profit goal'}</b>
+  <p>${t.count} recorded orders · ${t.units} units · ${t.revenue>0?(100*t.net/t.revenue).toFixed(1)+'% net margin':'Margin unavailable'}</p>
+  <p>Before income tax. Only sold units count against profit. Unit costs use the original batch quantities. Practice and cancelled orders are excluded. Fees and refunds are manual.</p>`;
+ }
+ async function refresh(){
+  if(!authorized||!root.contains(inputs.tee))return;
+  const ticket=++version;rows=null;draw();$('pMsg').textContent='Loading recorded sales…';
+  try{
+   const r=await db.rpc('drillions_order_list');
+   if(!authorized||ticket!==version||!root.contains(inputs.tee))return;
+   if(r.error||!Array.isArray(r.data))throw Error();
+   rows=r.data;$('pMsg').textContent='All time · Updated '+new Date().toLocaleTimeString();draw();
+  }catch{if(ticket===version&&root.contains(inputs.tee)){rows=null;$('pMsg').textContent='Sales unavailable. Refresh or check your admin session.'}}
+ }
+ root.oninput=()=>draw(true);
+ $('pItem').onchange=()=>{inputs.sale.value=({tee:20,cargo:30,denim:30,watch:35})[$('pItem').value];draw(true)};
+ $('pRefresh').onclick=refresh;
+ panel.ontoggle=()=>{if(panel.open)refresh()};
+}
+
 async function check(){
  hidePrivate();const at=epoch;
  const {data:{user},error}=await db.auth.getUser();
@@ -318,7 +405,7 @@ async function check(){
  if(at!==epoch)return;
  if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
  drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
- $('identity').textContent=user.email;$('status').textContent='';activity();
+ installProfit(user.id); $('identity').textContent=user.email;$('status').textContent='';activity();
  if(sessionStorage.getItem(pendingKey))await verifyTest();
  else if(returned==='cancel'){$('orderTab').click();$('stripeNote').textContent='Stripe test cancelled. No order created.'}
 }
@@ -334,3 +421,19 @@ if(!authorized&&params.has('code')&&!$('status').textContent)show('Sign-in did n
 }catch(err){show('Admin setup failed. '+err.message)}
 })();
 </script></body></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
