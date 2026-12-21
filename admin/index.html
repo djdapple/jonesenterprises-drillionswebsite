@@ -20,7 +20,26 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 #profitPanel select{display:block;background:#080808;color:white;padding:11px;width:100%;font:inherit;margin-top:7px}
 .pbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
 #profitPanel #pAdvice{color:#91f5df}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav>
+
+#stockWatch{background:#0d111a;border:1px solid #343f54;border-radius:14px;padding:18px;margin:16px 0}
+#stockWatch summary{font-size:19px;cursor:pointer;font-weight:bold}
+#stockBadge{font:600 14px Arial;color:#99cffd;margin-left:8px}
+.swTools{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:18px}
+.swTools label{margin:0}
+.swTools select{display:block;color:white;background:#161d2a;padding:10px;border:1px solid #46546d;border-radius:7px;font:inherit;margin-top:6px}
+.swRow{display:grid;grid-template-columns:2.6fr 1fr 1fr .7fr;gap:8px;padding:10px 0;border-top:1px solid #2a3546;overflow-wrap:anywhere}
+.sw0{color:#ff9393}.sw1{color:#ffdb77}.sw2,.swRow span:nth-child(4){color:#8fcfff}.sw3{color:#88edb3}
+#swTime{color:#aebcd3;font-size:13px}
+@media(max-width:660px){.swRow{grid-template-columns:1.4fr 1fr}#stockBadge{display:block;margin:8px 0}.swTools select{max-width:100%}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><header><strong>DRILLIONS / ADMIN</strong><span id="identity"></span><button id="logout" hidden>Sign out</button></header><main><p id="status" role="status">Loading secure sign-in… If this stays visible, check your script blocker.</p><section id="login"><h1>Administrator login</h1><button disabled type="button" id="googleLogin" style="width:100%;margin-bottom:18px">Sign in with Google</button><form method="post" onsubmit="return false" id="loginForm"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button disabled>Sign in with email</button></form></section><section id="dashboard" hidden><nav><button id="shopTab">Shop products &amp; stock</button><button id="orderTab">Orders</button><button id="expoTab">Expo catalog</button><a href="../shop/" target="_blank" rel="noopener">View shop ↗</a></nav><details id="stockWatch" open>
+<summary>Stock alerts <span id="stockBadge"></span></summary>
+<div class="swTools"><label>Inventory<select id="swSource"><option value="real">Real stock</option><option value="demo">Practice reservations</option></select></label>
+<label>Low at or below<select id="swLimit"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+<button type="button" id="swUpdate">Refresh alerts</button></div>
+<p id="swNotice" role="status"></p><div id="swGrid"></div>
+<p id="swTime"></p>
+</details>
+
 <details id="profitPanel"><summary>Profit &amp; ads</summary><div id="profitBody"></div></details>
 <section id="collection"><h1>Products &amp; inventory</h1><strong id="summary"></strong><p>Enter sellable units by size. Changes publish to the shop. Payment links and checkout settings stay separate.</p><div id="cards"></div></section>
 <section id="orders" hidden>
@@ -82,7 +101,7 @@ async function uploadImage(file){const ext={'image/jpeg':'jpg','image/png':'png'
 const status = message => $('status').textContent = message;
 const money = n => Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
 function reset(){editing=null;form.reset();clearPending();$('formTitle').textContent='Add product';}
-function lock(){$('profitPanel').open=false;$('profitBody').replaceChildren();authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
+function lock(){swClear();$('profitPanel').open=false;$('profitBody').replaceChildren();authorized=false;$('dashboard').hidden=true;$('login').hidden=false;$('logout').hidden=true;$('catalog').replaceChildren();reset();}
 async function load(){if(!authorized)return;const {data,error}=await db.from('products').select('*').order('id');if(error)throw error;if(!authorized)return;$('count').textContent=data.length;$('units').textContent=data.reduce((n,p)=>n+p.stock,0);$('value').textContent=money(data.reduce((n,p)=>n+p.stock*Number(p.sale_price??p.price),0));$('catalog').replaceChildren();for(const p of data){const row=document.createElement('article');row.className='product';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=p.name;const detail=document.createElement('small');detail.textContent=`${p.category} | ${money(p.sale_price??p.price)} | Stock: ${p.stock} | ${p.active?'Active':'Inactive'}`;info.append(name,detail);const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{if(saving)return;editing=p.id;for(const key of ['name','category','price','sale_price','stock','image_url','description','sizes','colors'])form.elements[key].value=Array.isArray(p[key])?p[key].join(', '):p[key]??'';form.elements.active.checked=p.active;clearPending();$('formTitle').textContent='Edit product';form.scrollIntoView({behavior:'smooth'});};const del=document.createElement('button');del.textContent='Delete';del.onclick=async()=>{if(saving||!authorized||!confirm('Delete '+p.name+'?'))return;del.disabled=true;try{const {error}=await db.from('products').delete().eq('id',p.id).select('id').single();if(error)throw error;if(editing===p.id)reset();await load();status('Product deleted.');}catch(e){status(e.message);}finally{del.disabled=false;}};if(safeImage(p.image_url)){const img=document.createElement('img');img.className='thumbnail';img.alt='';img.src=safeImage(p.image_url);img.onerror=()=>img.remove();row.append(img);}row.append(info,edit,del);$('catalog').append(row);}if(!data.length)$('catalog').textContent='No products yet. Add your first product above.';}
 
 
@@ -220,7 +239,7 @@ async function runOrder(method,args){
  const [a,b]=await Promise.all([db.rpc('drillions_order_list'),db.rpc('drillions_editor')]);
  if(v!==orderVersion||at!==epoch||!authorized)return;
  if(a.error||b.error)throw a.error||b.error;
- orderRows=a.data;drawProducts(b.data);setMode(b.data);
+ orderRows=a.data;swRefresh();drawProducts(b.data);setMode(b.data);
  $('mode').onchange=()=>{orderMode=$('mode').value;setMode(b.data);$('orderNote').textContent=''};
  $('orderNote').textContent=saved?'Saved. Orders and stock refreshed.':'Up to date';
  $('builder').open=false;
@@ -366,7 +385,7 @@ function drawProducts(products){
  if(data!==p.revision+1)throw Error('Reload to verify the save.');
  p.revision=data;p.sizes=quantities;
  for(const [k,i] of Object.entries(inputs))i.dataset.saved=quantities[k];
- heading.textContent=fields.titleField.value.trim();summary();info.textContent='Saved';
+ heading.textContent=fields.titleField.value.trim();summary();swRefresh();info.textContent='Saved';
  }catch(e){info.textContent=e.message}finally{panel.inert=false}
  };
  $('cards').append(panel);
@@ -446,6 +465,68 @@ function installProfit(uid){
  panel.ontoggle=()=>{if(panel.open)refresh()};
 }
 
+function classifyStock(q,held,limit){
+ if(q===0)return held?'Reserved':'Sold out';
+ return q<=limit?'Low stock':'Healthy';
+}
+let swSeq=0,swData=null,swKey='';
+function swClear(){
+ swSeq++;swData=null;swKey='';
+ $('swGrid').replaceChildren();$('stockBadge').textContent='';
+ $('swNotice').textContent='';$('swTime').textContent='';
+ $('swSource').value='real';$('swLimit').value='1';
+}
+function swDraw(){
+ if(!authorized||!swData)return;
+ const demo=$('swSource').value==='demo',limit=Number($('swLimit').value);
+ const names=new Map(swData.products.map(p=>[p.product_id,p.title]));
+ const list=demo?swData.practice.map(x=>({name:names.get(x.product_id)||x.product_id,size:x.variant,q:Number(x.available),held:Number(x.reserved)})):
+ swData.products.flatMap(p=>Object.entries(p.sizes).map(([size,q])=>({name:p.title,size,q:Number(q),held:0})));
+ const ranks=['Sold out','Low stock','Reserved','Healthy'];
+ for(const x of list)x.state=classifyStock(x.q,x.held,limit);
+ list.sort((a,b)=>ranks.indexOf(a.state)-ranks.indexOf(b.state)||a.q-b.q);
+ const grid=$('swGrid');grid.replaceChildren();
+ for(const x of list){
+  const row=node('div','');row.className='swRow';
+  const marker=node('b',x.state);marker.className='sw'+ranks.indexOf(x.state);
+  row.append(node('span',x.name+' / '+x.size),node('span',x.q+' available'),marker);
+  if(demo)row.append(node('span',x.held+' held'));
+  grid.append(row);
+ }
+ const low=list.filter(x=>x.state==='Low stock').length,out=list.filter(x=>x.state==='Sold out').length;
+ const held=list.reduce((n,x)=>n+x.held,0);
+ $('stockBadge').textContent=(demo?'Practice':'Real')+' · '+out+' sold out · '+low+' low'+(demo?' · '+held+' held':'');
+ const msg=demo?'Practice only. Available counts already exclude held units. Unpaid holds clear after Stripe reports expiration.':
+ (out+low? 'Check replenishment for '+(out+low)+' product and size combinations. Verify physical counts before reordering.':'All saved sizes are above your threshold.')+' Practice orders have no effect here.';
+ if($('swNotice').textContent!==msg)$('swNotice').textContent=msg;
+ $('swTime').textContent='Checked '+swData.time+' · Updates every minute while this tab is visible. Threshold saved in this browser when storage is available.';
+}
+async function swRefresh(){
+ if(!authorized)return;
+ const seq=++swSeq,demo=$('swSource').value==='demo';
+ $('swTime').textContent='Checking inventory…';
+ try{
+ const [a,b]=await Promise.all([db.rpc('drillions_editor'),demo?db.rpc('drillions_demo_alerts'):Promise.resolve({data:[],error:null})]);
+ if(!authorized||seq!==swSeq)return;
+ if(a.error||!a.data?.length||b.error||(demo&&!b.data?.length))throw Error();
+ swData={products:a.data,practice:b.data,time:new Date().toLocaleTimeString()};swDraw();
+ }catch{
+ if(!authorized||seq!==swSeq)return;
+ swData=null;$('swGrid').replaceChildren();$('stockBadge').textContent='Unavailable';$('swTime').textContent='';
+ $('swNotice').textContent=demo?'Practice counts unavailable. Check the alerts SQL and your admin session.':'Unable to load saved stock. Refresh or sign in again.';
+ }
+}
+function swStart(uid){
+ swClear();swKey='drillions.low.v1.'+uid;
+ try{const v=localStorage.getItem(swKey);if(/^[1-5]$/.test(v))$('swLimit').value=v}catch{}
+ swRefresh();
+}
+$('swLimit').onchange=()=>{try{if(swKey)localStorage.setItem(swKey,$('swLimit').value)}catch{}swDraw()};
+$('swSource').onchange=()=>{swData=null;$('swGrid').replaceChildren();$('stockBadge').textContent='';$('swNotice').textContent='';swRefresh()};
+$('swUpdate').onclick=swRefresh;
+setInterval(()=>{if(!document.hidden)swRefresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)swRefresh()});
+
 async function check(){
  hidePrivate();const at=epoch;
  const {data:{user},error}=await db.auth.getUser();
@@ -454,7 +535,7 @@ async function check(){
  if(at!==epoch)return;
  if(result.error||!Array.isArray(result.data)){status(result.error?.message||'Admin unavailable');await db.auth.signOut({scope:'local'});return}
  drawProducts(result.data);authorized=true;$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;
- installProfit(user.id); $('identity').textContent=user.email;$('status').textContent='';activity();
+ installProfit(user.id);swStart(user.id); $('identity').textContent=user.email;$('status').textContent='';activity();
  if(sessionStorage.getItem(pendingKey))await verifyTest();
  else if(returned==='cancel'){$('orderTab').click();$('stripeNote').textContent='Stripe test cancelled. No order created.'}
 }
