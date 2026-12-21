@@ -109,15 +109,20 @@ function shippingTools(card,r){
    a.href=carriers[carrier]+encodeURIComponent(match[2].trim());a.target='_blank';a.rel='noopener noreferrer';card.append(a);
   }
  }
- if(r.stage!=='Delivered')return;
+ if(r.stage!=='Delivered'){
+ if(r.stage!=='Cancelled')card.append(node('p','Returns unlock after delivery. Current status · '+r.stage));
+ return;
+ }
  const box=node('details',''),before=r.return_case?.status||'None';
- box.append(node('summary','Return · '+before),node('p','One case per order. Notes appear in History. No payments, inventory changes, emails or automatic updates to Profit & Ads.'));
+ box.open=true;
+ box.append(node('summary','Returns · '+(before==='None'?'Ready to start':before)),node('p','One case per order. Notes appear in History. No payments, inventory changes, emails or automatic updates to Profit & Ads.'));
  const steps={None:['Requested'],Requested:['Approved','Declined'],Approved:['Received','Withdrawn'],Received:['Refund recorded','Closed without refund']};
  if(steps[before]){
  const label=node('label',({None:'Items, quantities and reason',Requested:'Decision and return instructions',Approved:'Condition and quantity received, or withdrawal reason',Received:'Resolution and amount refunded, if applicable'})[before]);
  const note=node('input','');note.maxLength=240;note.placeholder='No personal or card details';label.append(note);box.append(label);
  for(const next of steps[before]){
   const b=node('button',next==='Requested'?'Start return':next==='Refund recorded'?'Record completed refund':'Mark '+next.toLowerCase());b.type='button';
+  b.style.display='inline-block';
   b.onclick=()=>{
    const value=note.value.trim();
    if(!value){note.focus();note.placeholder='Enter a note first';return}
