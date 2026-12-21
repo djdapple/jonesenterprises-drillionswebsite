@@ -1,0 +1,28 @@
+name: Drillions storefront analytics
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check GA4 and shop controls
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s = Path('shop/index.html').read_text()
+          required = ['G-P0XNV6B0GD','googletagmanager.com/gtag/js',"gtag('config',gaId","gtag('event',name",'view_item','add_to_cart','remove_from_cart','view_cart','gaPrompt','gaPrefs','drillions-bag-test','drillions_shop_availability','drillions_listing','openBag']
+          missing = [k for k in required if k not in s]
+          if missing: raise SystemExit('Missing storefront features: '+str(missing))
+          if s.count('googletagmanager.com/gtag/js') != 1: raise SystemExit('Check duplicated tag')
+          import subprocess
+          for code in re.findall(r'<script>(.*?)</script>',s,re.S):
+              subprocess.run(['node','--check'],input=code,text=True,check=True)
+          PY
+
+
+
