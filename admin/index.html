@@ -36,7 +36,7 @@ body{background:#111512;line-height:1.45}button{background:#dfff80;border:none;b
 <label class="check"><input id="verified" type="checkbox" required> I verified payment and the item subtotal. No card or customer details entered.</label></fieldset>
 <p id="estimate"></p><div id="stripePanel"><button id="stripeTest" style="background:#c5bcff" type="button">Test Stripe Checkout ↗</button><p>Use Stripe test details only. Returning here after a successful payment creates a practice order. Choose one action below or above, never both.</p></div><button id="record" disabled>Create practice order</button>
 </form></details>
-<div class="orderbar"><input id="query" type="search" aria-label="Find an order" placeholder="Search by order, product or tracking"><select id="stage" aria-label="Order stage"><option>All</option><option>New</option><option>Packed</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div>
+<div class="orderbar"><input id="query" type="search" aria-label="Find an order" placeholder="Order, product, email or tracking"><select id="stage" aria-label="Order stage"><option>All</option><option>New</option><option>Packed</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></div>
 <div id="orderList"></div></section>
 <section id="expo" hidden><h1>Expo catalog</h1><p>These demo products are separate from the retail shop.</p><div class="stats"><article>Products<strong id="count">0</strong></article><article>Stock units<strong id="units">0</strong></article><article>Retail inventory value<strong id="value">$0</strong></article></div><h2 id="formTitle">Add product</h2><form id="productForm"><div class="fields"><label>Name<input name="name" required></label><label>Category<input name="category" required></label><label>Price ($)<input name="price" type="number" min="0" step=".01" required></label><label>Sale price ($)<input name="sale_price" type="number" min="0" step=".01"></label><label>Stock<input name="stock" type="number" min="0" step="1" value="0" required></label><label>Image URL (optional)<input name="image_url" type="url"></label><label>Sizes (comma separated)<input name="sizes"></label><label>Colors (comma separated)<input name="colors"></label></div><section class="image-panel"><h3>Product photography</h3><label id="dropZone" class="drop-zone">Choose or drop a product photo<input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG or WEBP · maximum 5 MB</small></label><img id="imagePreview" alt="Product image preview" hidden><p id="imageStatus" role="status"></p><button type="button" id="removeImage">Remove image from product</button><p class="image-note">The photo uploads when you save the product.</p></section><label>Description<textarea name="description"></textarea></label><label class="check"><input name="active" type="checkbox" checked> Active product</label><button>Save product</button> <button type="button" id="cancel">Clear form</button></form><h2>Catalog</h2><div id="catalog"></div></section></section></main><script>
 (async function(){
@@ -141,9 +141,24 @@ function renderOrders(){
  $('orderList').replaceChildren();
  for(const r of rows){
  if(stage!=='All'&&stage!==r.stage)continue;
- if(term&&![r.id,r.reference,r.tracking,r.return_case?.status,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
+ if(term&&![r.id,r.reference,r.ship_to?.email,r.ship_to?.name,r.tracking,r.return_case?.status,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
  const card=node('article','');
  card.append(node('strong',(test?'PRACTICE':'MANUAL')+' / '+r.id.slice(0,8).toUpperCase()+' · '+r.stage),node('p',new Date(r.created_at).toLocaleString()+' · '+currency(r.subtotal)+(r.reference?' · '+r.reference:'')));
+
+ if(r.checkout_session&&r.practice){
+  const t=r.ship_to;
+  const slip=node('section','');
+  slip.style.cssText='border-left:3px solid #91dfff;padding:12px 16px;background:#101720;margin-bottom:15px';
+  slip.append(node('strong','Stripe sandbox · PRACTICE · DO NOT SHIP'));
+  if(t){
+   const contact=node('details','');
+   contact.append(node('summary','Customer & shipping address'),node('p',t.email));
+   for(const line of [t.name,t.line1,t.line2,[t.city,t.state,t.zip].join(' '),t.country])if(line)contact.append(node('div',line));
+   slip.append(contact);
+  }
+  slip.append(node('p','Items ordered · '+r.lines.reduce((n,l)=>n+Number(l.qty),0)+' units'));
+  card.append(slip);
+ }
  for(const l of r.lines)card.append(node('div',l.qty+' × '+l.title+' / '+l.size+' · '+currency(l.qty*l.price)));
  if(r.tracking)card.append(node('p','Tracking · '+r.tracking));
  const timeline=node('details','');timeline.append(node('summary','History'));
