@@ -172,7 +172,11 @@ header .logo{background:#fff3f1;color:#050409;aspect-ratio:auto;width:max-conten
 <details><summary>Contact Drillions</summary><p><a href="mailto:jonesenterprises44@gmail.com">jonesenterprises44@gmail.com</a></p></details>
 </section>
 </main>
-<footer>DRILLIONS &nbsp; / &nbsp; COLLECTION 01 <a href="#top">Back to top ↑</a></footer>
+<aside hidden id="gaPrompt" style="position:fixed;bottom:12px;left:3%;right:3%;margin:auto;max-width:620px;z-index:20;background:#101112;color:white;border:1px solid #555;padding:18px;border-radius:12px" aria-label="Analytics preferences">
+<p>Allow Google Analytics cookies to measure visits, product views and bag activity? You can change this in the footer.</p>
+<button id="gaYes" style="margin:12px 12px 0 0;padding:8px 14px;border:1px solid white;border-radius:20px">Allow analytics</button>
+<button id="gaNo" style="padding:8px 14px;border:1px solid white;border-radius:20px">Decline</button></aside>
+<footer><button hidden id="gaPrefs">Analytics preferences</button>DRILLIONS &nbsp; / &nbsp; COLLECTION 01 <a href="#top">Back to top ↑</a></footer>
 <dialog id="detail" aria-labelledby="name"><button id="close" aria-label="Close product">×</button><div id="art"></div><div class="copy"><span id="brand"></span><h2 id="name"></h2><p id="description"></p><p id="price"></p><div id="sizes" role="group" aria-label="Select variant"></div><p id="availability" aria-live="polite"></p><button class="cta" id="addBag" disabled>Choose a size</button></div></dialog>
 <dialog id="bag" aria-labelledby="bagHeading">
 <div class="bar"><h2 id="bagHeading">Your bag</h2><button id="closeBag" aria-label="Close bag">×</button></div>
@@ -229,6 +233,50 @@ function ready(){return false}
 function button(text,action){
   const b=document.createElement('button');b.textContent=text;b.onclick=action;return b;
 }
+// Drillions GA4. Keep test checkouts and local copies out of reporting.
+const gaId='G-P0XNV6B0GD';
+const gaAllowed=location.protocol==='https:'&&!new URLSearchParams(location.search).has('sandbox')&&navigator.globalPrivacyControl!==true;
+const choiceKey='drillions.analytics.v1';
+let gaStarted=false;
+function startGA(){
+ if(!gaAllowed||gaStarted)return;
+ gaStarted=true;
+ window.dataLayer=window.dataLayer||[];
+ window.gtag=function(){window.dataLayer.push(arguments)};
+ window.gtag('js',new Date());
+ const page=new URL(location.href);
+ for(const key of [...page.searchParams.keys()])if(!/^utm_(source|medium|campaign|term|content|id)$/.test(key))page.searchParams.delete(key);
+ page.hash='';
+ window.gtag('config',gaId,{page_location:page.href,allow_google_signals:false,allow_ad_personalization_signals:false});
+ const script=document.createElement('script');script.async=true;
+ script.src='https://www.googletagmanager.com/gtag/js?id='+gaId;
+ document.head.append(script);
+}
+function chooseAnalytics(yes){
+ try{localStorage.setItem(choiceKey,yes?'yes':'no')}catch{}
+ $('gaPrompt').hidden=true;
+ window['ga-disable-'+gaId]=!yes;
+ if(yes)startGA();
+}
+$('gaYes').onclick=()=>chooseAnalytics(true);
+$('gaNo').onclick=()=>chooseAnalytics(false);
+$('gaPrefs').hidden=!gaAllowed;
+$('gaPrefs').onclick=()=>{$('gaPrompt').hidden=false;$('gaYes').focus()};
+if(gaAllowed){
+ let choice;try{choice=localStorage.getItem(choiceKey)}catch{}
+ if(choice==='yes')startGA();else if(choice!=='no')$('gaPrompt').hidden=false;
+}
+function commerce(name,rows){
+ if(!gaStarted||window['ga-disable-'+gaId])return;
+ try{
+ const items=rows.map(r=>{
+  const p=shop.items.find(x=>x.id===r.id);
+  return {item_id:p.id,item_name:p.name,item_category:p.group,item_variant:r.size||undefined,quantity:r.qty,price:Number(p.price)};
+ });
+ const cents=items.reduce((sum,i)=>sum+Math.round(i.price*100)*i.quantity,0);
+ window.gtag('event',name,{currency:'USD',value:cents/100,items});
+ }catch{}
+}
 const bagKey='drillions.shop.bag.1';
 const usd=c=>'$'+(c/100).toFixed(2);
 function readBag(){
@@ -247,8 +295,11 @@ function readBag(){
 let bag=readBag();
 function changeBag(id,size,by){
  const row=bag.find(r=>r.id===id&&r.size===size);
+ const before=row?.qty||0;
  if(row)row.qty=Math.min(99,row.qty+by);else if(by>0)bag.push({id,size,qty:by});
  bag=bag.filter(r=>r.qty>0);
+ const delta=(bag.find(r=>r.id===id&&r.size===size)?.qty||0)-before;
+ if(delta)commerce(delta>0?'add_to_cart':'remove_from_cart',[{id,size,qty:Math.abs(delta)}]);
  try{localStorage.setItem(bagKey,JSON.stringify(bag))}catch{$('storageWarning').hidden=false}
  drawBag();
 }
@@ -275,7 +326,7 @@ function drawBag(){
  if(!bag.length)$('bagLines').textContent='Your bag is empty. Select a product and size to save it here.';
  $('subtotal').textContent=usd(sum);
 }
-function openBag(){drawBag();$('bag').showModal()}
+function openBag(){drawBag();$('bag').showModal();commerce('view_cart',bag)}
 $('openBag').onclick=openBag;
 $('keep').onclick=$('closeBag').onclick=()=>$('bag').close();
 window.addEventListener('storage',e=>{if(e.key===bagKey){bag=readBag();drawBag()}});
@@ -305,7 +356,7 @@ function details(p){
   const names=Object.keys(p.sizes);
   $('sizes').replaceChildren(...names.map(n=>button(n,()=>select(n))));
   select(names.length===1?names[0]:null);
-  $('detail').showModal();
+  $('detail').showModal();commerce('view_item',[{id:p.id,qty:1}]);
 }
 function render(group){
   currentGroup=group;
