@@ -1,4 +1,3 @@
-
 <!doctype html><html lang="en"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drillions / Admin</title><style>*{box-sizing:border-box}body{margin:0;background:#090909;color:#eee;font:15px Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:24px;border-bottom:1px solid #444;letter-spacing:2px}main{max-width:1050px;margin:auto;padding:24px}h1{font:42px Georgia,serif}h2{font:28px Georgia,serif}form,article{border:1px solid #444;padding:20px;background:#151515}#login{max-width:440px;margin:auto}label{display:block;margin-bottom:14px;color:#ccc}input,textarea{display:block;width:100%;padding:12px;background:#080808;border:1px solid #666;color:white;margin-top:7px;font:inherit}button{padding:12px 18px;background:white;color:black;border:1px solid #aaa;cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:wait}.fields,.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats strong{display:block;font-size:26px;margin-top:12px}.check input{display:inline;width:auto}.product{display:flex;align-items:center;gap:12px;border-bottom:1px solid #444;padding:16px 0;flex-wrap:wrap}.product div{flex:1;min-width:180px}.product small{display:block;color:#aaa;margin-top:6px}#status{white-space:pre-wrap;color:#ddd}[hidden]{display:none!important}@media(max-width:600px){.fields,.stats{grid-template-columns:1fr}h1{font-size:32px}}
 
 .image-panel{border:1px solid #555;padding:18px;margin:12px 0 20px}.drop-zone{border:1px dashed #888;padding:20px;text-align:center;cursor:pointer}.drop-zone.drag{background:#333}.drop-zone small,.image-note{display:block;color:#aaa;margin-top:10px}#imagePreview{width:180px;height:180px;object-fit:contain;background:#080808;border:1px solid #555;margin:12px 0}.product .thumbnail{width:76px;height:76px;object-fit:contain;background:#080808}.image-panel h3{margin-top:0}
@@ -100,26 +99,56 @@ function orderReset(){
  $('orderStats').textContent='';$('query').value='';$('stage').value='All';$('mode').value='test';
 }
 function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function shippingTools(card,r){
+ const carriers={USPS:'https://tools.usps.com/go/TrackConfirmAction?tLabels=',UPS:'https://www.ups.com/track?tracknum=',FedEx:'https://www.fedex.com/fedextrack/?trknbr='};
+ if(r.tracking&&!r.practice){
+  const match=/^(USPS|UPS|FedEx)\s+(.+)$/i.exec(r.tracking.trim());
+  const carrier=match&&Object.keys(carriers).find(k=>k.toLowerCase()===match[1].toLowerCase());
+  if(carrier){
+   const a=node('a','Track with '+carrier+' ↗');
+   a.href=carriers[carrier]+encodeURIComponent(match[2].trim());a.target='_blank';a.rel='noopener noreferrer';card.append(a);
+  }
+ }
+ if(r.stage!=='Delivered')return;
+ const box=node('details',''),before=r.return_case?.status||'None';
+ box.append(node('summary','Return · '+before),node('p','One case per order. Notes appear in History. No payments, inventory changes, emails or automatic updates to Profit & Ads.'));
+ const steps={None:['Requested'],Requested:['Approved','Declined'],Approved:['Received','Withdrawn'],Received:['Refund recorded','Closed without refund']};
+ if(steps[before]){
+ const label=node('label',({None:'Items, quantities and reason',Requested:'Decision and return instructions',Approved:'Condition and quantity received, or withdrawal reason',Received:'Resolution and amount refunded, if applicable'})[before]);
+ const note=node('input','');note.maxLength=240;note.placeholder='No personal or card details';label.append(note);box.append(label);
+ for(const next of steps[before]){
+  const b=node('button',next==='Requested'?'Start return':next==='Refund recorded'?'Record completed refund':'Mark '+next.toLowerCase());b.type='button';
+  b.onclick=()=>{
+   const value=note.value.trim();
+   if(!value){note.focus();note.placeholder='Enter a note first';return}
+   const msg=next==='Refund recorded'&&!r.practice?'Confirm the refund was already issued externally. Update Profit & Ads manually.':'Save '+next+' for '+(r.practice?'practice ':'')+'order '+r.id.slice(0,8)+'?';
+   if(confirm(msg))runOrder('drillions_return_step',{p_order:r.id,p_before:before,p_next:next,p_note:value});
+  };box.append(b);
+ }
+ }
+ card.append(box);
+}
+
 function renderOrders(){
  const test=orderMode==='test',rows=orderRows.filter(r=>r.practice===test);
- $('orderStats').textContent=rows.length+' orders · '+rows.filter(r=>['New','Packed'].includes(r.stage)).length+' awaiting shipment';
+ $('orderStats').textContent=rows.length+' orders · '+rows.filter(r=>['New','Packed'].includes(r.stage)).length+' awaiting shipment · '+rows.filter(r=>['Requested','Approved','Received'].includes(r.return_case?.status)).length+' open returns';
  const term=$('query').value.trim().toLowerCase(),stage=$('stage').value;
  $('orderList').replaceChildren();
  for(const r of rows){
  if(stage!=='All'&&stage!==r.stage)continue;
- if(term&&![r.id,r.reference,r.tracking,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
+ if(term&&![r.id,r.reference,r.tracking,r.return_case?.status,...r.lines.map(l=>l.title)].join(' ').toLowerCase().includes(term))continue;
  const card=node('article','');
  card.append(node('strong',(test?'PRACTICE':'MANUAL')+' / '+r.id.slice(0,8).toUpperCase()+' · '+r.stage),node('p',new Date(r.created_at).toLocaleString()+' · '+currency(r.subtotal)+(r.reference?' · '+r.reference:'')));
  for(const l of r.lines)card.append(node('div',l.qty+' × '+l.title+' / '+l.size+' · '+currency(l.qty*l.price)));
  if(r.tracking)card.append(node('p','Tracking · '+r.tracking));
  const timeline=node('details','');timeline.append(node('summary','History'));
  for(const h of r.history)timeline.append(node('p',h.stage+' · '+new Date(h.at).toLocaleString()));
- card.append(timeline);
+ card.append(timeline);shippingTools(card,r);
  function action(label,target){
  const b=node('button',label);b.type='button';
  b.onclick=()=>{
  let code='';
- if(target==='Shipped'){code=prompt('Tracking number or delivery reference',test?'TEST-001':'');if(!code?.trim())return}
+ if(target==='Shipped'){code=prompt('Enter carrier and number, e.g. USPS 123456, UPS 123456 or FedEx 123456. Other references save as text.',test?'TEST-001':'');if(!code?.trim())return;code=code.trim()}
  const message=target==='Cancelled'&&!test?'Confirm external refund completed and units are sellable. Cancelling restores stock and sends no money.':'Mark order '+r.id.slice(0,8)+' as '+target+'?';
  if(confirm(message))runOrder('drillions_advance',{order_id:r.id,expected:r.stage,target,tracking_code:code});
  };
@@ -421,19 +450,6 @@ if(!authorized&&params.has('code')&&!$('status').textContent)show('Sign-in did n
 }catch(err){show('Admin setup failed. '+err.message)}
 })();
 </script></body></html>
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
