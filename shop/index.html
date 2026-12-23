@@ -155,7 +155,33 @@ header .logo{background:#fff3f1;color:#050409;aspect-ratio:auto;width:max-conten
 #close{color:#000}dialog{background:#111116;border:1px solid #353540}
 #info,details{border-color:#333}footer{background:#0b0b11}
 @media(max-width:650px){.mast{padding:12vw 0 9vw}.mast .cta{margin-top:10vw}header{gap:9px}#openBag{padding:8px 10px}}
-</style></head>
+</style><style id="drillions-blue-stars">
+/* Hero only. Remove this block to return to solid black. */
+.mast{position:relative;isolation:isolate}
+.mast::before,.mast::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+}
+.mast::before{
+ background:
+ radial-gradient(circle at 14% 31%,#8ccfff 0.65px,#224bff 1px,transparent 1.6px) 0 0/69px 57px,
+ radial-gradient(circle at 73% 68%,#407cff 0.6px,transparent 1.2px) 0 0/37px 53px,
+ radial-gradient(circle at 47% 19%,#144cff 0.8px,transparent 1.5px) 0 0/51px 39px,
+ radial-gradient(circle at 32% 54%,#6ca8ff 0.5px,transparent 1px) 0 0/81px 33px;
+ opacity:.72;
+}
+.mast::after{
+ --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%234194ff'/%3E%3Cstop offset='1' stop-color='%230034ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='20' r='20' fill='url(%23g)'/%3E%3Cpath fill='%233f86ff' d='M20 0Q21 19 37 20Q21 21 20 40Q19 21 3 20Q19 19 20 0'/%3E%3Ccircle cx='20' cy='20' r='2.2' fill='%23cbfaff'/%3E%3C/svg%3E");
+ background:var(--star) 6% 21%/20px,var(--star) 24% 9%/12px,
+ var(--star) 47% 14%/16px,var(--star) 71% 7%/11px,
+ var(--star) 90% 16%/25px,var(--star) 97% 46%/13px,
+ var(--star) 3% 54%/11px,var(--star) 13% 72%/25px,
+ var(--star) 5% 88%/12px,var(--star) 34% 94%/14px,
+ var(--star) 68% 91%/10px,var(--star) 85% 63%/17px,
+ var(--star) 94% 83%/23px;
+ background-repeat:no-repeat;
+}
+</style>
+</head>
 <body>
 <header><a href="#collection">Collection 01</a><a href="#info">Store info</a><button id="openBag">Bag (0)</button><a class="logo" href="#top" aria-label="Drillions Co Clothing"><i>DRILLIONS</i> <em>Co</em><small>CLOTHING</small></a></header>
 <main id="top">
@@ -447,6 +473,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStock(
 setInterval(()=>{if(!document.hidden)syncStock()},60000);
 
 });</script></body></html>
+
+
+
 
 
 
